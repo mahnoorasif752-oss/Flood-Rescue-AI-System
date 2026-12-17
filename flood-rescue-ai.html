@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flood Rescue AI</title>
+<meta name="claude:search" content="An interactive artificial intelligence lab about flood rescue with a guided mission, route search, tour optimization, a rule-based expert system, a minimax sandbag game and a neural network. Visitors run each algorithm, watch it work, run experiments and self-tests.">
+<style>
+:root{--bg:#eef3f4;--panel:#fff;--ink:#0f2a33;--muted:#4a6670;--line:#c3d4d9;--accent:#0e5a73;--on:#fff;--water:#1f7a99;--soft:#bfe2ec;--sand:#8f6113;--alert:#b93d13;--ok:#1f6d42;--seen:#b7c9ea;--front:#f4d27c;--wall:#33474e;--road:#fbfdfd;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#071a21;--panel:#0d262f;--ink:#e3eff2;--muted:#9cbbc5;--line:#244956;--accent:#72d0e9;--on:#062029;--water:#3aa9cc;--soft:#17546a;--sand:#e0a846;--alert:#ff8250;--ok:#5cc78b;--seen:#2d4f78;--front:#80681f;--wall:#8a9ea5;--road:#0a1f27;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#071a21;--panel:#0d262f;--ink:#e3eff2;--muted:#9cbbc5;--line:#244956;--accent:#72d0e9;--on:#062029;--water:#3aa9cc;--soft:#17546a;--sand:#e0a846;--alert:#ff8250;--ok:#5cc78b;--seen:#2d4f78;--front:#80681f;--wall:#8a9ea5;--road:#0a1f27;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3{line-height:1.15;margin:0 0 8px;text-wrap:balance}
+h1{font-size:clamp(28px,6vw,46px);font-weight:800}h2{font-size:24px}h3{font-size:16px;margin-top:4px}
+p{margin:0 0 10px;max-width:70ch}
+.mono,pre,td.n,.log{font-family:ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+[data-motion="off"] *{animation:none!important;transition:none!important}
+section.tab.on{animation:enter .4s ease-out}@keyframes enter{from{opacity:0;transform:translateY(12px)}}
+button,a{transition:transform .12s,box-shadow .12s}button:not(:disabled):active{transform:scale(.95)}
+.flow li{animation:enter .5s ease-out backwards}.flow li:nth-child(2){animation-delay:.07s}.flow li:nth-child(3){animation-delay:.14s}.flow li:nth-child(4){animation-delay:.21s}.flow li:nth-child(5){animation-delay:.28s}.flow li:nth-child(6){animation-delay:.35s}
+.flow a:hover{transform:translateY(-4px);box-shadow:0 8px 18px #0003}
+.steps li.now{animation:beat 1.2s ease-in-out infinite}@keyframes beat{50%{transform:scale(1.07)}}
+.meter i{animation:grow .9s ease-out}@keyframes grow{from{width:0}}
+#eVerdict.pop{animation:pop .5s ease-out}@keyframes pop{40%{transform:scale(1.12)}}
+.verdict{transform-origin:left}
+.board button.w i{display:inline-block;font-style:normal;animation:bob 1.6s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-4px)}}
+.board button.fresh.w{animation:flow-in .6s ease-out}@keyframes flow-in{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0)}}
+.board button.fresh.s{animation:drop .6s cubic-bezier(.3,1.6,.5,1)}@keyframes drop{from{transform:translateY(-40px) scale(1.3);opacity:0}}
+</style>
+</head>
+<body>
+<style>
+header{border-bottom:3px solid var(--water);background:var(--panel)}
+.brand{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:10px}
+.brand b{font-size:19px}.brand span{color:var(--muted);font-size:12px;display:block}
+nav{display:flex;gap:2px;overflow-x:auto;padding-top:8px}
+nav a{padding:8px 11px;text-decoration:none;color:var(--muted);white-space:nowrap;border-radius:6px 6px 0 0;font-weight:600}
+nav a[aria-current="page"]{background:var(--accent);color:var(--on)}
+main.wrap{padding-top:20px;padding-bottom:48px}
+section.tab{display:none}section.tab.on{display:block}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;align-items:start}
+.even{grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.stack{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:10px}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:2px}
+label.chk{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink);min-height:36px}
+select,button,input[type=number]{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:6px 11px;min-height:40px}
+button{cursor:pointer;font-weight:600}button.go{background:var(--accent);color:var(--on);border-color:var(--accent)}
+button:disabled{cursor:default;opacity:.55}
+:focus-visible{outline:3px solid var(--alert);outline-offset:2px}
+input[type=range]{accent-color:var(--water);max-width:150px}
+canvas{display:block;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--road);touch-action:manipulation}
+.stats{display:flex;flex-wrap:wrap;gap:16px;margin:10px 0}.stats div{font-size:12px;color:var(--muted)}.stats b{display:block;font-size:21px;color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace}
+.log{max-height:240px;overflow:auto;font-size:12px;line-height:1.6;border-top:1px solid var(--line);padding-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.why{border-left:4px solid var(--water);padding-left:10px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 9px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:12px;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin-top:8px}.legend b{font-family:ui-monospace,monospace;color:var(--ink);margin-right:4px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-2px;border:1px solid var(--line)}
+pre{background:var(--bg);padding:10px;border-radius:8px;overflow-x:auto;font-size:12.5px;margin:6px 0 14px}
+details{border-bottom:1px solid var(--line);padding:8px 0}summary{cursor:pointer;font-weight:600}
+a{color:var(--accent)}
+.intro{margin-bottom:12px}.intro p{margin-bottom:4px}
+.board{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;max-width:430px}
+.board button{aspect-ratio:1;padding:0;min-height:0;min-width:0;font:700 13px ui-monospace,monospace;background:var(--road);line-height:1.1;overflow:hidden}
+.board button:disabled{opacity:1}.board button.w{background:var(--water);color:#fff}.board button.s{background:var(--sand);color:#fff}
+.board button.v{border:3px dashed var(--alert)}.board button.last{box-shadow:0 0 0 3px var(--ink)}.board small{display:block;font-weight:400;font-size:10px;color:var(--muted)}
+</style>
+<style>
+.waves{height:12px;margin-bottom:-12px;background:var(--water);opacity:.55;pointer-events:none;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='12'%3E%3Cpath d='M0 0H60V5Q45 13 30 5T0 5Z'/%3E%3C/svg%3E") repeat-x;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='12'%3E%3Cpath d='M0 0H60V5Q45 13 30 5T0 5Z'/%3E%3C/svg%3E") repeat-x;animation:tide 3s linear infinite}
+@keyframes tide{to{-webkit-mask-position:60px 0;mask-position:60px 0}}
+section.tab.on .panel{animation:enter .55s ease-out backwards}section.tab.on .panel:nth-child(2){animation-delay:.12s}section.tab.on .panel:nth-child(3){animation-delay:.24s}
+.word{display:inline-block;animation:word .7s cubic-bezier(.2,1.5,.4,1) backwards;animation-delay:calc(var(--i)*.09s)}@keyframes word{from{opacity:0;transform:translateY(24px) rotate(6deg)}}
+a.big{position:relative;overflow:hidden;animation:glow 1.8s ease-in-out infinite}@keyframes glow{50%{box-shadow:0 0 0 9px #2a8fb033}}
+button{position:relative;overflow:hidden}.ripple{position:absolute;width:12px;height:12px;margin:-6px;border-radius:50%;background:currentColor;opacity:.4;pointer-events:none;animation:ripple .6s ease-out forwards}@keyframes ripple{to{transform:scale(16);opacity:0}}
+.stats b.tick{animation:tick .35s ease-out}@keyframes tick{40%{transform:translateY(-4px);color:var(--accent)}}
+.icon{width:54px;height:46px;display:block;margin-bottom:6px;fill:var(--water);stroke:var(--water);stroke-width:2.5}.icon path{fill:none}
+.pulse circle{animation:pulse 1.4s ease-in-out infinite}.pulse circle:nth-child(2){animation-delay:.2s}.pulse circle:nth-child(3){animation-delay:.5s}.pulse circle:nth-child(4){animation-delay:.8s}@keyframes pulse{50%{opacity:.25}}
+.flowline{stroke-dasharray:6 4;animation:march 1s linear infinite}@keyframes march{to{stroke-dashoffset:-20}}
+.draw{stroke-dasharray:60;animation:draw 2.4s ease-in-out infinite}@keyframes draw{from{stroke-dashoffset:60}60%,to{stroke-dashoffset:0}}
+.runner{fill:var(--alert);stroke:none;offset-path:path("M5 34H18V20H32V8H43");animation:run 2.2s linear infinite}@keyframes run{to{offset-distance:100%}}
+.stack1,.stack2{fill:var(--sand);stroke:none;animation:stack 2.4s ease-out infinite}.stack2{animation-delay:.35s}@keyframes stack{0%{transform:translateY(-26px);opacity:0}30%,100%{transform:none;opacity:1}}
+.surf{animation:surf 1.6s linear infinite}@keyframes surf{to{transform:translateX(-30px)}}.icon .surf{animation-name:slosh;animation-direction:alternate}@keyframes slosh{to{transform:translateX(4px)}}
+.col1,.col2,.col3{transform-origin:0 38px;animation:col 1.8s ease-in-out infinite alternate}.col2{animation-delay:.3s}.col3{animation-delay:.6s}@keyframes col{from{transform:scaleY(.25)}}
+#intro{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:opacity .5s,transform .5s}#intro.out{opacity:0;transform:translateY(-100%)}
+#intro svg{width:min(320px,80vw)}#intro b{font-size:30px;animation:word .7s .3s backwards}#intro span{color:var(--muted);animation:word .7s .6s backwards}
+#intro i{width:180px;height:5px;border-radius:3px;background:var(--water);transform-origin:left;animation:load 2.4s linear backwards}@keyframes load{from{transform:scaleX(0)}}
+.sail{transform-origin:110px 90px;animation:sail 1.4s ease-in-out infinite alternate}@keyframes sail{from{transform:rotate(-5deg)}to{transform:translateY(-5px) rotate(5deg)}}
+.flag{transform-origin:112px 33px;animation:flag .5s ease-in-out infinite alternate}@keyframes flag{to{transform:scaleX(.75)}}
+.burst{position:fixed;inset:0;z-index:40;pointer-events:none}.banner{position:fixed;left:50%;top:38%;z-index:41;translate:-50% 0;background:var(--panel);border:3px solid var(--water);border-radius:14px;padding:14px 22px;font-size:22px;font-weight:800;text-align:center;width:max-content;max-width:88vw;pointer-events:none;animation:banner 2.4s ease forwards}
+@keyframes banner{0%{scale:.3;opacity:0}15%{scale:1.1;opacity:1}25%,80%{scale:1}100%{opacity:0;translate:-50% -30px}}
+</style>
+<header><div class="wrap">
+<div class="brand"><div><b>Flood Rescue AI</b><span>By Mahnoor Asif · BS AI, Semester III</span></div><span style="display:flex;gap:6px;white-space:nowrap"><button id="motion" aria-label="Turn animations on or off">Motion</button><button id="theme" aria-label="Switch light or dark theme">◐</button></span></div>
+<nav id="nav" aria-label="Pages"></nav>
+</div><div class="waves" aria-hidden="true"></div>
+</header>
+<main class="wrap">
+
+<section class="tab" id="home">
+<style>.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:14px 0;padding:0;list-style:none}.flow a{display:block;height:100%;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--water);border-radius:8px;padding:12px;text-decoration:none;color:var(--ink)}.flow small{display:block;color:var(--muted)}a.big{display:inline-block;background:var(--accent);color:var(--on);padding:11px 18px;border-radius:8px;text-decoration:none;font-weight:700}</style>
+<canvas id="hero" role="img" aria-label="Animated flood scene: a rescue boat passes houses with people waving from the roofs" style="margin-bottom:16px"></canvas>
+<h1>Heavy rain has flooded the district. You lead the rescue.</h1>
+<p>Forecast the risk, judge which household needs help first, plan the pickup order, find safe roads and hold back the water. Each job uses a different AI technique that you can run, watch and question.</p>
+<div class="bar"><a class="big" href="#mission">Start the mission</a><button id="demoStart">▶ Judge demo (3 min)</button></div>
+<ol class="flow">
+<li><a href="#neural"><b>Forecast risk</b><small>Neural network</small></a></li>
+<li><a href="#expert"><b>Judge the household</b><small>Rule-based expert system</small></a></li>
+<li><a href="#tour"><b>Plan the pickups</b><small>Optimization: local search, annealing, genetic algorithm</small></a></li>
+<li><a href="#route"><b>Find the road</b><small>BFS, DFS, UCS, Greedy, A*</small></a></li>
+<li><a href="#game"><b>Hold the water</b><small>Minimax with alpha-beta pruning</small></a></li>
+<li><a href="#experiments"><b>Measure everything</b><small>Experiments and self-tests</small></a></li>
+</ol>
+<p>This is a teaching model with synthetic data. It is not an official rescue system.</p>
+<p><b>Made by Mahnoor Asif</b></p>
+</section>
+
+<section class="tab" id="mission">
+<style>.steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:0 0 12px}.steps li{padding:5px 10px;border:1px solid var(--line);border-radius:20px;font-size:13px;background:var(--panel)}.steps li.done::before{content:"✓ "}.steps li.done{border-color:var(--ok)}.steps li.now{background:var(--accent);color:var(--on);font-weight:700}</style>
+<h2>Mission mode</h2>
+<div class="intro"><p><b>In simple words:</b> five AI techniques work as a team, and each result feeds the next step.</p></div>
+<ol class="steps" id="mSteps"></ol>
+<div class="bar">
+<button class="go" id="mRun">Run</button><button id="mStep">Step</button><button id="mPause">Pause</button><button id="mReset">Reset</button>
+<label>Speed<input type="range" id="mSpeed" min="1" max="10" value="5"></label>
+<label>Extra rain<input type="range" id="mRain" min="-0.3" max="0.4" step="0.05" value="0"></label>
+<label class="chk"><input type="checkbox" id="mBoat" checked>Boat available</label>
+<label>Visit order<select id="mStrategy"><option value="strict">Critical first</option><option value="weighted">Least weighted waiting</option></select></label>
+<button id="mNew">New district</button></div>
+<div class="cols"><div class="panel"><canvas id="mCv" role="img" aria-label="District map with base B and households H1 to H6"></canvas>
+<div class="legend"><span><b>B</b>Rescue base</span><span><b>H1–H6</b>Households</span><span><b>▲</b>Critical</span><span><b>◆</b>High</span><span><b>●</b>Routine</span><span><b>✕</b>Blocked</span><span><b>～</b>Flood, cost 5</span></div>
+<div id="mGameBox" hidden><h3 style="margin-top:14px">Step 5: protect the village (V)</h3><p id="mGameStatus"></p><div class="bar"><button id="mAuto">Let the AI defend</button></div><div class="board" id="mBoard"></div></div></div>
+<div class="stack"><div class="panel"><h3>Why?</h3><p class="why" id="mWhy"></p>
+<div class="stats"><div>Households at risk<b id="mRisk">–</b></div><div>Critical<b id="mCrit">–</b></div><div>Travel cost<b id="mTravel">–</b></div></div></div>
+<div class="panel scroll"><h3>Households</h3><table id="mTable"></table></div></div></div>
+<div class="panel" id="mReportBox" hidden style="margin-top:14px"><h3>Mission report</h3><div class="bar"><button id="mCopy">Copy report</button><span id="mCopied" role="status"></span></div><div class="log" id="mReport" style="max-height:420px"></div></div>
+</section>
+
+<section class="tab" id="route">
+<h2>Route lab</h2>
+<div class="intro"><p><b>In simple words:</b> the computer explores cells one at a time until it reaches the victim. Each algorithm chooses the next cell differently.</p><p><b>In a flood:</b> it finds a road from the boat station S to the victim V, avoiding blocked and deep-water areas.</p></div>
+<div class="cols"><div class="panel">
+<div class="bar">
+<label>Algorithm<select id="sAlgo"><option value="astar">A*</option><option value="ucs">Uniform cost</option><option value="greedy">Greedy best-first</option><option value="bfs">Breadth-first</option><option value="dfs">Depth-first</option></select></label>
+<label>Heuristic<select id="sHeur"><option value="manhattan">Manhattan</option><option value="euclid">Euclidean</option><option value="zero">Zero</option></select></label>
+<label>Tap action<select id="sBrush"><option value="2">Add blocked</option><option value="1">Add flood water</option><option value="0">Clear road</option><option value="s">Move S</option><option value="v">Move V</option><option value="i">Inspect g, h, f</option></select></label></div>
+<div class="bar"><button class="go" id="sRun">Run</button><button id="sStep">Step</button><button id="sPause">Pause</button><button id="sReset">Reset</button>
+<label>Speed<input type="range" id="sSpeed" min="1" max="10" value="3"></label><button id="sMap">New map</button><button id="sWalled">No-path example</button><button id="sClear">Clear map</button></div>
+<canvas id="sCv" tabindex="0" aria-label="Search grid. Use arrow keys to move the cursor and Enter to apply the tap action."></canvas>
+<div class="legend"><span><b>✕</b><i style="background:var(--wall)"></i>Blocked</span><span><b>～</b><i style="background:var(--soft)"></i>Flood, cost 5</span><span><b>○</b><i style="background:var(--front)"></i>Frontier</span><span><b>•</b><i style="background:var(--seen)"></i>Explored</span><span><b>━</b>Path</span></div></div>
+<div class="panel"><h3>Why?</h3><p class="why" id="sWhy"></p>
+<div class="stats"><div>Explored<b id="sExp">0</b></div><div>Path cost<b id="sCost">–</b></div><div>Steps<b id="sLen">–</b></div><div>Largest frontier<b id="sMax">–</b></div></div>
+<div class="log" id="sLog"></div></div></div>
+<div class="panel scroll" style="margin-top:14px"><h3>Which algorithms are optimal, and when?</h3><table>
+<tr><th>Algorithm</th><th>Next cell chosen by</th><th>Cheapest path?</th></tr>
+<tr><td>A*</td><td>lowest g + h</td><td>Yes, when h never overestimates and is consistent</td></tr><tr><td>Uniform cost</td><td>lowest g</td><td>Yes, with positive step costs</td></tr><tr><td>Greedy</td><td>lowest h</td><td>No guarantee</td></tr><tr><td>Breadth-first</td><td>oldest discovery</td><td>Only when every step costs the same</td></tr><tr><td>Depth-first</td><td>newest discovery</td><td>No guarantee</td></tr></table></div>
+</section>
+
+<section class="tab" id="tour">
+<h2>Rescue tour optimizer</h2>
+<div class="intro"><p><b>In simple words:</b> start with some visiting order and keep improving it until it is short.</p><p><b>In a flood:</b> one boat leaves base (square), visits every stranded family and returns.</p></div>
+<div class="cols"><div class="panel">
+<div class="bar"><label>Method<select id="tAlgo"><option value="ga">Genetic algorithm</option><option value="sa">Simulated annealing</option><option value="two">2-opt local search</option><option value="nn">Nearest neighbour</option></select></label>
+<button class="go" id="tRun">Run</button><button id="tStep">Step</button><button id="tPause">Pause</button><button id="tReset">Reset</button><label>Speed<input type="range" id="tSpeed" min="1" max="10" value="4"></label></div>
+<div class="bar"><button id="tAdd">Add location</button><button id="tDel">Remove last</button><button id="tNew">New locations</button></div>
+<canvas id="tCv" tabindex="0" aria-label="Rescue map. Tap to add or remove a location. Arrow keys move the cursor and Enter adds or removes."></canvas>
+<div class="legend"><span><b>■</b>Base</span><span><b>●</b>Family (tap to remove)</span><span><b>━</b>Current best route</span></div></div>
+<div class="panel"><h3>Why?</h3><p class="why" id="tWhy"></p>
+<div class="stats"><div>Locations<b id="tNum">–</b></div><div>Route length<b id="tLen">–</b></div><div>Improvement<b id="tImp">–</b></div><div>Update<b id="tIt">–</b></div></div>
+<h3>Route length over time</h3><canvas id="tChart" role="img" aria-label="Route length chart"></canvas></div></div>
+</section>
+
+<section class="tab" id="expert">
+<style>#eFacts{display:grid;gap:4px}.verdict{font-size:25px;font-weight:800}</style>
+<h2>Priority expert system</h2>
+<div class="intro"><p><b>In simple words:</b> knowledge is stored as IF–THEN rules. The system keeps applying them to known facts until nothing new appears.</p><p><b>In a flood:</b> it decides which household needs help first and what the team should take.</p></div>
+<div class="bar"><button class="go" id="eRun">Run</button><button id="eStep">Step</button><button id="ePause">Pause</button><button id="eReset">Reset</button><label>Speed<input type="range" id="eSpeed" min="1" max="10" value="5"></label></div>
+<div class="cols even">
+<div class="panel"><h3>Observed facts</h3><div id="eFacts">
+<label>Water depth: <span class="mono" id="eDepthV"></span><input type="range" id="eDepth" min="0" max="3" step="0.1" value="1.5"></label>
+<label>People trapped<input type="number" id="ePeople" min="0" max="50" value="4"></label></div></div>
+<div class="panel"><h3>Decision</h3><div class="verdict" id="eVerdict"></div><p id="eActions"></p>
+<div class="stats"><div>Facts observed<b id="eObs">0</b></div><div>Facts derived<b id="eDer">0</b></div><div>Passes<b id="ePass">0</b></div></div>
+<h3>Why?</h3><p class="why" id="eWhy"></p><h3>Rule trace</h3><div class="log" id="eTrace"></div></div>
+<div class="panel"><h3>Backward chaining: can this goal be proved?</h3><div class="bar"><label>Goal<select id="eGoal"></select></label></div><div class="log" id="eProof" style="max-height:380px"></div></div></div>
+<div class="panel" style="margin-top:14px"><h3>Inference graph</h3><p>Dots travel from the conditions of a rule to its conclusion as the rule fires.</p><canvas id="eGraph" role="img" aria-label="Graph of facts and the rules connecting them. The rule trace gives the same information as text."></canvas></div>
+<div class="panel scroll" style="margin-top:14px"><h3>Knowledge base</h3><p>✓ marks a rule that has fired.</p><table id="eRules"></table></div>
+</section>
+
+<section class="tab" id="game">
+<h2>Flood versus sandbags</h2>
+<div class="intro"><p><b>In simple words:</b> the AI imagines future moves for both sides and picks the move that is best even if the opponent replies well.</p><p><b>In a flood:</b> water spreads one cell per turn and the defender places one sandbag. Water wins by reaching the village (V). Sandbags win by cutting every route to it. In 4-way mode sandbags cannot go right beside the village, or three bags would always win.</p></div>
+<div class="cols"><div class="panel">
+<div class="bar"><label>You play<select id="gRole"><option value="sand">Sandbags</option><option value="water">Flood water</option><option value="watch">Watch AI vs AI</option></select></label>
+<label>Water spreads<select id="gSpread"><option value="4">4 ways</option><option value="8">8 ways (with diagonals)</option></select></label>
+<label>AI depth<select id="gDepth"><option>1</option><option>2</option><option selected>3</option><option>4</option></select></label>
+<label class="chk"><input type="checkbox" id="gPrune" checked>Alpha-beta</label></div>
+<div class="bar"><button class="go" id="gRun">Run</button><button id="gStep">Step</button><button id="gPause">Pause</button><button id="gReset">Reset</button><label>Speed<input type="range" id="gSpeed" min="1" max="10" value="6"></label></div>
+<p><b id="gStatus" role="status"></b></p><div class="board" id="gBoard"></div>
+<div class="legend"><span><b>≈</b>Water</span><span><b>▦</b>Sandbag</span><span><b>V</b>Village (dashed)</span><span><b>⊘</b>No sandbags here</span><span><b>123</b>Value of that candidate move</span></div></div>
+<div class="panel"><h3>Why?</h3><p class="why" id="gWhy"></p>
+<div class="stats"><div>Positions searched<b id="gNodes">–</b></div><div>Branches pruned<b id="gCut">–</b></div><div>Time (ms)<b id="gTime">–</b></div><div>Water moves to V<b id="gDist">–</b></div></div>
+<p>Run lets the AI play both sides. Step makes one AI move. To win as either side, start with AI depth 1.</p></div></div>
+</section>
+
+<section class="tab" id="neural">
+<h2>Flood risk neural network</h2>
+<div class="intro"><p><b>In simple words:</b> the network starts with random weights and adjusts them a little after each pass to reduce its mistakes.</p><p><b>In a flood:</b> it estimates flood probability from rainfall and river level. The data is synthetic.</p></div>
+<div class="cols"><div class="panel">
+<div class="bar"><label>Pattern<select id="nData"><option value="curve">Curved boundary</option><option value="line">Straight boundary</option><option value="ring">Flood pocket (ring)</option></select></label>
+<label>Hidden neurons<select id="nHid"><option>1</option><option>2</option><option>4</option><option selected>6</option><option>10</option></select></label>
+<label>Activation<select id="nAct"><option value="tanh">tanh</option><option value="relu">ReLU</option><option value="sigmoid">sigmoid</option></select></label>
+<label>Learning rate<select id="nLr"><option>0.03</option><option>0.1</option><option selected>0.3</option><option>1</option></select></label></div>
+<div class="bar"><button class="go" id="nRun">Run</button><button id="nStep">Step</button><button id="nPause">Pause</button><button id="nReset">Reset</button><label>Speed<input type="range" id="nSpeed" min="1" max="10" value="5"></label></div>
+<div class="bar"><label>Tap adds<select id="nAdd"><option value="1">Flood point</option><option value="0">Safe point</option></select></label><button id="nAddBtn">Add point at sliders</button></div>
+<canvas id="nCv" role="img" aria-label="Decision boundary. Horizontal axis rainfall, vertical axis river level."></canvas>
+<div class="legend"><span><b>▲</b>Flood</span><span><b>●</b>Safe</span><span><b>thick outline</b>Test data, never trained on</span><span><b>━</b>50% boundary</span><span><b>✛</b>Slider reading</span></div></div>
+<div class="panel">
+<div class="stats"><div>Epoch<b id="nEp">0</b></div><div>Loss<b id="nLoss">–</b></div><div>Train accuracy<b id="nTr">–</b></div><div>Test accuracy<b id="nTe">–</b></div></div>
+<h3>Loss curve</h3><canvas id="nChart" role="img" aria-label="Loss curve"></canvas>
+<h3 style="margin-top:12px">Signals through the network</h3><canvas id="nNet" role="img" aria-label="Network diagram: two inputs, hidden neurons and one output"></canvas>
+<div class="legend"><span><b>━</b>Positive weight</span><span><b>┅</b>Negative weight</span><span><b>●</b>Moving signal, bigger means stronger</span></div>
+<h3 style="margin-top:12px">Why this prediction?</h3>
+<div class="bar"><label>Rainfall<input type="range" id="nX" min="0" max="1" step="0.01" value="0.7"></label><label>River level<input type="range" id="nY" min="0" max="1" step="0.01" value="0.6"></label></div>
+<p class="why" id="nWhy"></p><div class="log" id="nCalc"></div></div></div>
+</section>
+
+<section class="tab" id="experiments">
+<style>.meter{display:flex;flex-direction:column;gap:2px;min-width:80px}.meter i{display:block;height:7px;background:var(--water);border-radius:4px}</style>
+<h2>Experiments and self-tests</h2>
+<p>All inputs come from fixed random seeds, so costs, counts and accuracy repeat exactly. Timings depend on your device. Every figure is calculated when you press the button.</p>
+<div class="bar"><button class="go" id="xRun">Run all experiments</button><button id="xTest">Run self-tests</button><span id="xState" role="status"></span></div>
+<div id="xTests" class="stack" style="margin-bottom:14px"></div><div id="xOut" class="stack"></div>
+</section>
+
+<section class="tab" id="theory">
+<h2>Mathematical and logical foundations</h2>
+<div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+<div class="panel"><h3>State-space search</h3><p>A problem is (states, actions, start, goal test, step cost). Here a state is a grid cell.</p><pre>f(n) = g(n) + h(n)
+g: cost paid from S to n
+h: estimated cost from n to V
+
+Manhattan h = |x − xv| + |y − yv|
+Euclidean h = √((x − xv)² + (y − yv)²)</pre>
+<p><b>Why A* is optimal here.</b> The cheapest step costs 1 and moves are up, down, left or right, so Manhattan distance never exceeds the true remaining cost (admissible). It also satisfies h(n) ≤ c(n,n′) + h(n′) (consistent), so a cell never needs reopening.</p></div>
+<div class="panel"><h3>Logic and inference</h3><p>Rules are Horn clauses: a conjunction of facts implies one fact.</p><pre>Modus ponens:  P,  P → Q  ⊢  Q
+R1: deep_water ∧ people_trapped → life_threat
+CNF: ¬deep_water ∨ ¬people_trapped ∨ life_threat</pre><p>Forward chaining starts from facts and derives all it can. Backward chaining starts from a goal and looks for rules that could prove it. "No boat" is entered as its own observed fact, so no rule needs negation.</p></div>
+<div class="panel"><h3>Optimization</h3><pre>minimise L(π) = Σ d(π[i], π[i+1])   (closed tour)
+Orderings of n families: n!
+
+Annealing accepts a worse route with
+P = exp(−Δ / T),   T ← 0.995·T
+
+Genetic fitness: shorter L is fitter
+tournament → order crossover → mutation</pre></div>
+<div class="panel"><h3>Adversarial search</h3><pre>V(s) = max V(child)   water's turn
+V(s) = min V(child)   sandbags' turn
+Cut-off: eval(s) = −10·d + f
+d: water moves still needed to reach V
+f: empty cells touching the water
+Prune when α ≥ β</pre><p>Alpha-beta returns the same value as minimax. It only skips branches that cannot change the choice.</p></div>
+<div class="panel"><h3>Neural network</h3><pre>hⱼ = φ(wⱼ₁x₁ + wⱼ₂x₂ + bⱼ)
+ŷ  = σ(Σ vⱼhⱼ + c),  σ(z) = 1/(1+e^−z)
+L  = −[y ln ŷ + (1−y) ln(1−ŷ)]
+
+δ = ŷ − y
+∂L/∂vⱼ = δ·hⱼ
+∂L/∂wⱼᵢ = δ·vⱼ·φ′(zⱼ)·xᵢ
+w ← w − η·∂L/∂w</pre></div>
+<div class="panel scroll"><h3>Complexity (b branching, d depth)</h3><table>
+<tr><th>Algorithm</th><th>Time</th><th>Optimal?</th></tr>
+<tr><td>BFS</td><td>O(b^d)</td><td>Fewest steps only</td></tr><tr><td>DFS</td><td>O(b^m)</td><td>No</td></tr><tr><td>Uniform cost</td><td>O(b^(1+⌊C*/ε⌋))</td><td>Yes</td></tr><tr><td>Greedy</td><td>O(b^m)</td><td>No</td></tr><tr><td>A*</td><td>Depends on h</td><td>Yes, with admissible, consistent h</td></tr><tr><td>Minimax</td><td>O(b^d)</td><td>Up to the depth limit</td></tr><tr><td>Alpha-beta, best ordering</td><td>O(b^(d/2))</td><td>Same as minimax</td></tr></table></div>
+</div>
+</section>
+
+<section class="tab" id="rubric">
+<h2>Rubric map</h2><div class="panel scroll"><table id="rubricT"></table></div>
+</section>
+
+<section class="tab" id="docs">
+<style>.arch{display:grid;gap:6px;text-align:center}.arch div{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.arch span{border:2px solid var(--water);border-radius:8px;padding:6px 10px;font-size:13px;flex:1 1 120px}.arch em{font-style:normal;color:var(--muted)}</style>
+<h2>Documentation</h2>
+<div class="cols even">
+<div class="panel"><p>Student: <b id="dName"></b><br>Roll number: <b id="dRoll"></b><br>Programme: BS Artificial Intelligence, Semester III</p>
+<h3>Problem statement</h3><p>A flood response needs several different decisions: what may flood, who is most urgent, which order to visit, which road to take and how to hold the water. No single AI method fits them all. This site applies a suitable method to each and lets a visitor test it.</p>
+<h3>Limitations</h3><p>Maps, readings and households are synthetic. Rules are illustrative and unchecked by rescue experts. The game AI looks at most four moves ahead. The network has two inputs. The boat's route ignores currents and fuel. This is a teaching model, not an official rescue system.</p>
+<h3>Future work</h3><p>Use real river and rainfall records, review the rules with rescue workers, plan for several boats, update routes while water moves and add uncertainty to the rules.</p>
+<h3>AI-tool disclosure</h3><p>AI assistance was used to draft the code and text of this website. The student must check, customize and be able to explain it.</p></div>
+<div class="panel"><h3>Architecture</h3><div class="arch">
+<div><span>Browser interface: pages, controls, canvas</span></div><em>↓ calls</em>
+<div><span>Engine script block (no interface code)</span></div><em>↓ contains</em>
+<div><span>Neural network</span><span>Expert system</span><span>Optimizers</span><span>Graph search</span><span>Minimax</span></div><em>Mission pipeline</em>
+<div><span>Risk</span><span>→ Priority</span><span>→ Visit order</span><span>→ Roads</span><span>→ Sandbags</span></div></div>
+<h3 style="margin-top:14px">5-minute demo script</h3><ol>
+<li><b>0:00</b> State the problem on the Overview page.</li>
+<li>Or press <b>Judge demo</b> on the Overview page to run this automatically.</li><li><b>0:30</b> Run the mission. Point out how rain risk changes the facts, then the priority and visit order.</li>
+<li><b>2:00</b> Route lab: run A*, then Greedy on the same map and compare cost.</li>
+<li><b>2:45</b> Expert system: change water depth and show the rule trace and backward proof.</li>
+<li><b>3:30</b> Game: make one move and explain the candidate values and pruning.</li>
+<li><b>4:15</b> Experiments: run self-tests, show one table and state a limitation.</li></ol></div></div>
+<div class="panel" style="margin-top:14px"><h3>Formulas</h3><p>See the <a href="#theory">Theory page</a>. The mission compares two visit orders. "Critical first" visits every critical household before any high one. "Least weighted waiting" minimises Σ urgencyᵢ × (travel cost spent before reaching household i), with urgency 9, 3 or 1.</p>
+<h3>Pseudocode</h3><div class="cols even">
+<pre>A*(start, goal)
+  open ← {start}
+  while open not empty
+    n ← open with lowest g+h
+    if n = goal: return path
+    close n
+    for each open neighbour m
+      if g(n)+cost(m) &lt; g(m)
+        g(m) ← that; parent(m) ← n
+        add m to open
+  return "no path"</pre>
+<pre>FORWARD(facts)
+  repeat
+    for each rule IF C THEN q
+      if C ⊆ facts and q ∉ facts
+        add q
+  until nothing added
+
+BACKWARD(goal)
+  if goal observed: true
+  for each rule concluding goal
+    if BACKWARD(every condition): true
+  false</pre>
+<pre>2-OPT: reverse a segment while it
+  shortens the tour
+
+ANNEAL: change the order; accept if
+  better, else with e^(−Δ/T); cool T
+
+GENETIC: repeat
+  keep the 2 best routes
+  choose parents by tournament
+  order crossover, sometimes mutate</pre>
+<pre>ALPHABETA(s, depth, α, β)
+  if win, loss or depth=0: score
+  for each move
+    v ← ALPHABETA(child, depth−1, α, β)
+    water: α ← max(α, v)
+    sand:  β ← min(β, v)
+    if α ≥ β: stop
+  return best v
+
+TRAIN: forward pass → error
+  → backpropagate → w ← w − η·grad</pre></div></div>
+<div class="panel" style="margin-top:14px"><h3>Viva questions and answers</h3><div id="viva"></div></div>
+<div class="panel" style="margin-top:14px"><h3>References</h3><ul>
+<li>S. Russell and P. Norvig, <i>Artificial Intelligence: A Modern Approach</i>.</li>
+<li>P. Hart, N. Nilsson, B. Raphael (1968), A formal basis for the heuristic determination of minimum cost paths.</li>
+<li>S. Kirkpatrick, C. Gelatt, M. Vecchi (1983), Optimization by simulated annealing, <i>Science</i>.</li>
+<li>J. Holland (1975), <i>Adaptation in Natural and Artificial Systems</i>.</li>
+<li>D. Knuth and R. Moore (1975), An analysis of alpha-beta pruning, <i>Artificial Intelligence</i>.</li>
+<li>D. Rumelhart, G. Hinton, R. Williams (1986), Learning representations by back-propagating errors, <i>Nature</i>.</li>
+<li>M. Held and R. Karp (1962), A dynamic programming approach to sequencing problems.</li></ul></div>
+</section>
+</main>
+<style>.board button.p{border-style:dotted;color:var(--muted)}
+#demoBar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--panel);border-top:3px solid var(--water);padding:10px 16px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px #0003}#demoBar p{margin:0 auto 8px;max-width:760px;font-weight:600}
+#demoBar div{display:flex;gap:8px;align-items:center;justify-content:center}#demoBar i{position:absolute;left:0;top:-3px;height:3px;width:100%;background:var(--alert);transform-origin:left;transform:scaleX(0)}@keyframes demo-time{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+[data-motion="off"] #demoBar i{display:none}</style>
+<aside id="demoBar" hidden><i id="demoProgress"></i><p id="demoText" role="status"></p><div><span class="mono" id="demoCount"></span><button id="demoHold">Hold</button><button class="go" id="demoNext">Next</button><button id="demoExit">Exit demo</button></div></aside>
+
+<script id="engine">
+const Engine=(()=>{
+function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* ---------- Search. cell: 0 road, 1 flood, 2 blocked ---------- */
+function neighbours(i,W,H){const x=i%W,y=i/W|0,o=[];if(y>0)o.push(i-W);if(x<W-1)o.push(i+1);if(y<H-1)o.push(i+W);if(x>0)o.push(i-1);return o}
+const stepCost=v=>v===1?5:1;
+function heuristic(a,b,W,type){const dx=Math.abs(a%W-b%W),dy=Math.abs((a/W|0)-(b/W|0));return type==="zero"?0:type==="euclid"?Math.hypot(dx,dy):dx+dy}
+function search(grid,W,H,start,goal,algo,heur="manhattan"){
+  const h=i=>heuristic(i,goal,W,heur),parent=new Map(),g=new Map([[start,0]]),closed=new Set(),order=[];
+  const priority=i=>algo==="ucs"?g.get(i):algo==="greedy"?h(i):g.get(i)+h(i);
+  let open=[{i:start,p:0,h:0,n:0}],n=0,maxFrontier=1,found=false;
+  while(open.length){
+    let cur;
+    if(algo==="bfs")cur=open.shift().i;
+    else if(algo==="dfs")cur=open.pop().i;
+    else{let k=0;for(let j=1;j<open.length;j++){const a=open[j],b=open[k];if(a.p<b.p||(a.p===b.p&&(a.h<b.h||(a.h===b.h&&a.n<b.n))))k=j}cur=open.splice(k,1)[0].i}
+    if(closed.has(cur))continue;
+    closed.add(cur);
+    const entry={id:cur,g:g.get(cur),h:h(cur),add:[]};order.push(entry);
+    if(cur===goal){found=true;break}
+    for(const nb of neighbours(cur,W,H)){
+      if(grid[nb]===2||closed.has(nb))continue;
+      const ng=g.get(cur)+stepCost(grid[nb]);
+      if(algo==="bfs"||algo==="greedy"){if(g.has(nb))continue}
+      else if(algo!=="dfs"&&g.has(nb)&&ng>=g.get(nb))continue;
+      g.set(nb,ng);parent.set(nb,cur);entry.add.push(nb);
+      open.push({i:nb,p:(algo==="bfs"||algo==="dfs")?0:priority(nb),h:h(nb),n:n++});
+    }
+    maxFrontier=Math.max(maxFrontier,open.length);
+  }
+  const path=[];if(found){for(let c=goal;c!==undefined;c=parent.get(c))path.unshift(c)}
+  const cost=found?path.slice(1).reduce((s,c)=>s+stepCost(grid[c]),0):null;
+  return{found,path,cost,order,expanded:order.length,maxFrontier};
+}
+function randomMap(W,H,seed,start,goal){const r=rng(seed),g=Array.from({length:W*H},()=>{const v=r();return v<0.18?2:v<0.36?1:0});g[start]=g[goal]=0;return g}
+
+/* ---------- Optimization (closed tour, point 0 is base) ---------- */
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const tourLength=(p,t)=>t.reduce((s,c,i)=>s+dist(p[c],p[t[(i+1)%t.length]]),0);
+function nearestNeighbour(p){const left=p.map((_,i)=>i).slice(1),t=[0];while(left.length){const last=p[t[t.length-1]];let k=0;left.forEach((c,j)=>{if(dist(last,p[c])<dist(last,p[left[k]]))k=j});t.push(left.splice(k,1)[0])}return t}
+const reverse=(t,i,j)=>t.slice(0,i).concat(t.slice(i,j+1).reverse(),t.slice(j+1));
+function shuffled(n,r){const a=Array.from({length:n-1},(_,i)=>i+1);for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return[0,...a]}
+function optimize(p,method,seed=1){
+  const r=rng(seed),n=p.length,history=[];const rec=t=>history.push({tour:t.slice(),len:tourLength(p,t)});
+  if(method==="nn"){const t=nearestNeighbour(p);rec(t);return{tour:t,len:history[0].len,history}}
+  if(n<4){const t=p.map((_,i)=>i);rec(t);return{tour:t,len:history[0].len,history}}
+  let best=shuffled(n,r),bestLen=tourLength(p,best);rec(best);
+  if(method==="two"){
+    let better=true;
+    while(better){better=false;for(let i=1;i<n-1;i++)for(let j=i+1;j<n;j++){const c=reverse(best,i,j),l=tourLength(p,c);if(l<bestLen-1e-9){best=c;bestLen=l;better=true;rec(best)}}}
+  }else if(method==="sa"){
+    let cur=best,curLen=bestLen,T=bestLen/n;
+    for(let k=0;k<4000;k++){let i=1+(r()*(n-1)|0),j=1+(r()*(n-1)|0);if(i===j)continue;if(i>j)[i,j]=[j,i];
+      const c=reverse(cur,i,j),l=tourLength(p,c);
+      if(l<curLen||r()<Math.exp((curLen-l)/T)){cur=c;curLen=l}
+      if(curLen<bestLen){best=cur;bestLen=curLen}
+      T=Math.max(T*0.995,0.01);if(k%40===0)rec(best)}
+    rec(best);
+  }else{
+    let pop=Array.from({length:60},()=>shuffled(n,r));
+    for(let gen=0;gen<200;gen++){
+      const scored=pop.map(t=>({t,l:tourLength(p,t)})).sort((a,b)=>a.l-b.l);
+      if(scored[0].l<bestLen){best=scored[0].t;bestLen=scored[0].l}
+      if(gen%2===0)rec(best);
+      const pick=()=>{let w=scored.length;for(let k=0;k<3;k++)w=Math.min(w,r()*scored.length|0);return scored[w].t};
+      const next=[scored[0].t,scored[1].t];
+      while(next.length<60){
+        const a=pick(),b=pick();let i=1+(r()*(n-1)|0),j=1+(r()*(n-1)|0);if(i>j)[i,j]=[j,i];
+        const slice=a.slice(i,j+1),used=new Set(slice),rest=b.filter(c=>c!==0&&!used.has(c));
+        let child=[0,...rest.slice(0,i-1),...slice,...rest.slice(i-1)];
+        if(r()<0.3){let u=1+(r()*(n-1)|0),v=1+(r()*(n-1)|0);if(u>v)[u,v]=[v,u];child=reverse(child,u,v)}
+        next.push(child)}
+      pop=next}
+    rec(best);
+  }
+  return{tour:best,len:bestLen,history};
+}
+/* Exact optimum by dynamic programming (Held-Karp), used only to score methods */
+function exactLength(p){const n=p.length-1,N=1<<n,D=Array.from({length:N},()=>new Array(n).fill(Infinity));
+  for(let i=0;i<n;i++)D[1<<i][i]=dist(p[0],p[i+1]);
+  for(let m=1;m<N;m++)for(let i=0;i<n;i++){if(D[m][i]===Infinity)continue;for(let j=0;j<n;j++){if(m>>j&1)continue;const v=D[m][i]+dist(p[i+1],p[j+1]);if(v<D[m|1<<j][j])D[m|1<<j][j]=v}}
+  return Math.min(...D[N-1].map((v,i)=>v+dist(p[i+1],p[0])))}
+
+/* ---------- Expert system ---------- */
+const RULES=[
+ ["R1",["deep_water","people_trapped"],"life_threat"],
+ ["R2",["water_rising","building_weak"],"collapse_risk"],
+ ["R3",["collapse_risk","people_trapped"],"life_threat"],
+ ["R4",["deep_water"],"needs_boat"],
+ ["R5",["road_blocked","shallow_water"],"needs_boat"],
+ ["R6",["vulnerable","people_trapped"],"special_care"],
+ ["R7",["injured","people_trapped"],"needs_medic"],
+ ["R8",["life_threat","special_care"],"priority_critical"],
+ ["R9",["life_threat","needs_medic"],"priority_critical"],
+ ["R10",["life_threat"],"priority_high"],
+ ["R11",["special_care"],"priority_high"],
+ ["R12",["large_group","water_rising"],"priority_high"],
+ ["R13",["needs_boat","boat_available"],"send_boat"],
+ ["R14",["needs_boat","no_boat"],"request_air_support"],
+ ["R15",["live_power_lines","deep_water"],"cut_power_first"],
+ ["R16",["priority_critical"],"dispatch_now"],
+ ["R17",["night","needs_boat"],"carry_lights"]];
+function forwardChain(facts){const known=new Set(facts),trace=[];let pass=0,changed=true;
+  while(changed){changed=false;pass++;const start=new Set(known);
+    for(const[id,cond,out]of RULES)if(!known.has(out)&&cond.every(c=>start.has(c))){known.add(out);trace.push({pass,id,cond,out});changed=true}}
+  return{known,trace}}
+function backwardChain(goal,facts,depth=0,lines=[]){const pad="   ".repeat(depth);
+  if(facts.has(goal)){lines.push(pad+"✓ "+goal+" (observed)");return{ok:true,lines}}
+  const cands=RULES.filter(r=>r[2]===goal);
+  if(!cands.length){lines.push(pad+"✗ "+goal+" (not observed)");return{ok:false,lines}}
+  lines.push(pad+"? "+goal);
+  for(const[id,cond]of cands){lines.push(pad+" try "+id);let ok=true;
+    for(const c of cond)if(!backwardChain(c,facts,depth+1,lines).ok){ok=false;break}
+    if(ok){lines.push(pad+"✓ "+goal+" proved by "+id);return{ok:true,lines}}}
+  lines.push(pad+"✗ "+goal+" cannot be proved");return{ok:false,lines}}
+
+/* ---------- Game. 0 empty, 1 water, 2 sandbag ---------- */
+const GW=6,SOURCE=18,VILLAGE=17;
+const newBoard=(sources=[SOURCE])=>{const b=new Array(36).fill(0);sources.forEach(i=>b[i]=1);return b};
+const NB4=Array.from({length:36},(_,i)=>neighbours(i,GW,GW));
+const NB8=Array.from({length:36},(_,i)=>Array.from({length:36},(_,j)=>j).filter(j=>j!==i&&Math.abs(i%GW-j%GW)<=1&&Math.abs((i/GW|0)-(j/GW|0))<=1));
+let NB=NB4;const setSpread=n=>{NB=n===8?NB8:NB4};
+/* BFS: how many more cells must flood before water reaches the village */
+function waterDistance(b){if(b[VILLAGE]===1)return 0;const d=new Array(36).fill(-1),q=[];for(let i=0;i<36;i++)if(b[i]===1){d[i]=0;q.push(i)}
+  for(let k=0;k<q.length;k++){const c=q[k];for(const n of NB[c])if(d[n]<0&&b[n]===0){d[n]=d[c]+1;if(n===VILLAGE)return d[n];q.push(n)}}return Infinity}
+/* in 4-way mode no sandbags right beside the village, or three bags would always win */
+const guarded=i=>NB===NB4&&NB4[VILLAGE].includes(i);
+function moves(b,waterTurn){const out=[];for(let i=0;i<36;i++){if(b[i])continue;if(waterTurn){if(NB[i].some(n=>b[n]===1))out.push(i)}else if(i!==VILLAGE&&!guarded(i))out.push(i)}return out}
+function evaluate(b){const d=waterDistance(b);if(d===0)return 1000;if(d===Infinity)return-1000;return-10*d+moves(b,true).length}
+function ordered(b,waterTurn){const near=i=>Math.abs(i%GW-VILLAGE%GW)+Math.abs((i/GW|0)-(VILLAGE/GW|0))+(waterTurn?0:NB[i].some(n=>b[n]===1)?0:4);return moves(b,waterTurn).sort((a,c)=>near(a)-near(c))}
+function minimax(b,depth,alpha,beta,waterTurn,prune,c){c.nodes++;const d=waterDistance(b);
+  if(d===0)return 1000+depth;if(d===Infinity)return-1000-depth;if(depth===0)return evaluate(b);
+  const list=ordered(b,waterTurn);if(!list.length)return minimax(b,depth-1,alpha,beta,!waterTurn,prune,c);let best=waterTurn?-Infinity:Infinity;
+  for(let k=0;k<list.length;k++){const m=list[k];b[m]=waterTurn?1:2;const v=minimax(b,depth-1,alpha,beta,!waterTurn,prune,c);b[m]=0;
+    if(waterTurn){best=Math.max(best,v);alpha=Math.max(alpha,v)}else{best=Math.min(best,v);beta=Math.min(beta,v)}
+    if(prune&&alpha>=beta){c.cut+=list.length-k-1;break}}
+  return best}
+/* full=true keeps the root window open so every candidate value is exact */
+function chooseMove(board,waterTurn,depth,prune,full){const b=board.slice(),c={nodes:0,cut:0},scores=[];let alpha=-Infinity,beta=Infinity,best=null,bv=waterTurn?-Infinity:Infinity;
+  for(const m of ordered(b,waterTurn)){b[m]=waterTurn?1:2;const v=minimax(b,depth-1,alpha,beta,!waterTurn,prune,c);b[m]=0;
+    const better=waterTurn?v>bv:v<bv;if(better){bv=v;best=m}
+    scores.push({m,v,better});if(prune&&!full){if(waterTurn)alpha=Math.max(alpha,v);else beta=Math.min(beta,v)}}
+  return{move:best,value:bv,scores,nodes:c.nodes,cut:c.cut}}
+
+/* ---------- Neural network 2-h-1 with backpropagation ---------- */
+const sig=z=>1/(1+Math.exp(-z));
+const ACT={tanh:[Math.tanh,(z,a)=>1-a*a],relu:[z=>Math.max(0,z),z=>z>0?1:0],sigmoid:[sig,(z,a)=>a*(1-a)]};
+function makeNet(h,act,seed=3){const r=rng(seed),w=()=>r()*2-1;return{act,W:Array.from({length:h},()=>[w()*1.5,w()*1.5,w()]),V:Array.from({length:h},w),c:0}}
+function forward(net,x){const[f]=ACT[net.act],z=net.W.map(w=>w[0]*x[0]+w[1]*x[1]+w[2]),a=z.map(f),o=a.reduce((s,v,j)=>s+v*net.V[j],net.c);return{z,a,o,y:sig(o)}}
+function gradients(net,data){const[,df]=ACT[net.act],gW=net.W.map(()=>[0,0,0]),gV=net.V.map(()=>0);let gc=0;
+  for(const p of data){const s=forward(net,p.x),d=s.y-p.y;gc+=d;s.a.forEach((a,j)=>{gV[j]+=d*a;const k=d*net.V[j]*df(s.z[j],a);gW[j][0]+=k*p.x[0];gW[j][1]+=k*p.x[1];gW[j][2]+=k})}
+  const n=data.length;return{W:gW.map(g=>g.map(v=>v/n)),V:gV.map(v=>v/n),c:gc/n}}
+function trainEpoch(net,data,lr){const g=gradients(net,data);net.W.forEach((w,j)=>{for(let i=0;i<3;i++)w[i]-=lr*g.W[j][i];net.V[j]-=lr*g.V[j]});net.c-=lr*g.c}
+const loss=(net,d)=>d.reduce((s,p)=>{const y=Math.min(1-1e-9,Math.max(1e-9,forward(net,p.x).y));return s-(p.y*Math.log(y)+(1-p.y)*Math.log(1-y))},0)/d.length;
+const accuracy=(net,d)=>d.filter(p=>(forward(net,p.x).y>=0.5?1:0)===p.y).length/d.length;
+/* inputs are scaled to [-1,1] */
+function makeData(kind,seed=7,n=160){const r=rng(seed);return Array.from({length:n},(_,i)=>{const a=r()*2-1,b=r()*2-1;
+  let y=kind==="line"?+(a+b>0):kind==="ring"?+(a*a+b*b<0.45):+(b>0.3-0.9*a*a*a);if(r()<0.03)y=1-y;return{x:[a,b],y,test:i%10>=7}})}
+
+/* ---------- Conflict resolution between priority rules ---------- */
+function verdict(known){
+  if(!known.has("people_trapped"))return{level:0,label:"No one trapped",conflict:"No conflict: nobody needs rescue."};
+  const c=known.has("priority_critical"),h=known.has("priority_high");
+  if(c)return{level:3,label:"Critical priority",conflict:h?"Both priority_critical and priority_high were derived. The more severe one wins.":"Only priority_critical was derived."};
+  if(h)return{level:2,label:"High priority",conflict:"Only priority_high was derived."};
+  return{level:1,label:"Routine priority",conflict:"No priority rule fired, so the default (routine) applies."};
+}
+
+/* ---------- Mission: district, road distances, priority-aware visit order ---------- */
+const MW=24,MH=15,BASE=7*MW+1;
+function makeDistrict(seed){
+  for(let s=seed;;s++){
+    const r=rng(s*31+5),grid=randomMap(MW,MH,s,BASE,BASE),houses=[],used=new Set([BASE]);
+    while(houses.length<6){
+      const cell=(r()*MH|0)*MW+(5+r()*(MW-5)|0);if(used.has(cell))continue;used.add(cell);grid[cell]=0;
+      const river=0.15+r()*0.8;
+      houses.push({id:"H"+(houses.length+1),cell,rain:0.15+r()*0.75,river,depth:Math.round(river*22)/10,people:1+(r()*10|0),
+        vulnerable:r()<0.45,injured:r()<0.3,building_weak:r()<0.35,road_blocked:r()<0.25,live_power_lines:r()<0.2});
+    }
+    if(houses.every(h=>search(grid,MW,MH,BASE,h.cell,"ucs").found))return{seed:s,grid,houses};
+  }
+}
+function houseFacts(h,risk,boat){
+  const f=new Set(["people_trapped"]);
+  if(h.depth>=1.2)f.add("deep_water");else if(h.depth>=0.3)f.add("shallow_water");
+  if(h.people>=8)f.add("large_group");
+  for(const k of["vulnerable","injured","building_weak","road_blocked","live_power_lines"])if(h[k])f.add(k);
+  if(risk>=0.5)f.add("water_rising");             /* link: neural network -> expert system */
+  f.add(boat?"boat_available":"no_boat");
+  return f;
+}
+const roadDistances=(grid,cells)=>cells.map(a=>cells.map(b=>a===b?0:search(grid,MW,MH,a,b,"ucs").cost));
+/* cost = sum of (urgency weight x travel cost already spent when the house is reached) */
+function waitCost(order,D,w){let t=0,prev=0,c=0;for(const i of order){t+=D[prev][i];c+=w[i]*t;prev=i}return c}
+function planOrder(D,w,seed=1){
+  const r=rng(seed),n=D.length-1;let cur=Array.from({length:n},(_,i)=>i+1),cc=waitCost(cur,D,w),best=cur,bc=cc,T=cc*0.1;const history=[cc];
+  for(let k=0;k<4000;k++){
+    const i=r()*n|0,j=r()*n|0;if(i===j)continue;const next=cur.slice(),[x]=next.splice(i,1);next.splice(j,0,x);
+    const v=waitCost(next,D,w);if(v<cc||r()<Math.exp((cc-v)/T)){cur=next;cc=v}
+    if(cc<bc){best=cur;bc=cc}T=Math.max(1,T*0.997);if(k%100===0)history.push(bc);
+  }
+  return{order:best,cost:bc,history};
+}
+/* every critical house before every high one, then routine; best order inside each group */
+function strictOrder(D,w){let best=null,bc=Infinity;
+  (function go(done,left){if(!left.length){const c=waitCost(done,D,w);if(c<bc){bc=c;best=done}return}const top=Math.max(...left.map(i=>w[i]));
+    left.filter(i=>w[i]===top).forEach(x=>go([...done,x],left.filter(j=>j!==x)))})([],D.slice(1).map((_,i)=>i+1));
+  return{order:best,cost:bc}}
+function orderStats(order,D,w){let t=0,prev=0,critical=0;for(const i of order){t+=D[prev][i];prev=i;if(w[i]===9)critical=t}return{travel:t,critical,waiting:waitCost(order,D,w)}}
+/* river on the left edge: house i opens an inlet in row i if it is likely to flood and already deep */
+function inlets(houses,risk){const open=houses.map((h,i)=>risk[i]>=0.5&&h.depth>=1.2?i*6:-1).filter(i=>i>=0);return open.length?open:[18]}
+function exhaustiveOrder(D,w){let best=Infinity,count=0;
+  (function go(done,left){if(!left.length){count++;best=Math.min(best,waitCost(done,D,w));return}left.forEach((x,i)=>go([...done,x],left.filter((_,j)=>j!==i)))})([],D.slice(1).map((_,i)=>i+1));
+  return{cost:best,count}}
+
+/* ---------- Game helpers ---------- */
+function selfPlay(waterDepth,sandDepth,spread){setSpread(spread);const b=newBoard();let water=true,turns=0;
+  for(;;){const d=waterDistance(b);if(d===0)return{winner:"Water",turns};if(d===Infinity)return{winner:"Sandbags",turns};
+    const m=chooseMove(b,water,water?waterDepth:sandDepth,true).move;b[m]=water?1:2;water=!water;turns++}}
+
+/* ---------- Self tests (run live from the Experiments page) ---------- */
+function testSearch(count=200){let tried=0,same=0;const s=BASE,g=7*MW+22;
+  for(let seed=1000;tried<count;seed++){const m=randomMap(MW,MH,seed,s,g),u=search(m,MW,MH,s,g,"ucs");if(!u.found)continue;tried++;if(search(m,MW,MH,s,g,"astar").cost===u.cost)same++}
+  return{same,tried}}
+function testGame(count=30){const r=rng(99);setSpread(4);let same=0,tried=0;
+  for(let k=0;k<count;k++){const b=newBoard();let water=true;const plies=r()*6|0;
+    for(let p=0;p<plies;p++){const l=moves(b,water);if(!l.length||waterDistance(b)===0)break;b[l[r()*l.length|0]]=water?1:2;water=!water}
+    const d=waterDistance(b);if(d===0||d===Infinity)continue;
+    for(const depth of[1,2,3]){tried++;if(chooseMove(b,water,depth,false).value===chooseMove(b,water,depth,true).value)same++}}
+  return{same,tried}}
+function testGradient(){let worst=0,count=0;
+  for(const act of["tanh","sigmoid","relu"]){const net=makeNet(4,act),data=makeData("ring"),G=gradients(net,data),e=1e-5;
+    const check=(obj,key,analytic)=>{const keep=obj[key];obj[key]=keep+e;const p=loss(net,data);obj[key]=keep-e;const m=loss(net,data);obj[key]=keep;worst=Math.max(worst,Math.abs((p-m)/(2*e)-analytic));count++};
+    net.W.forEach((w,j)=>{for(let i=0;i<3;i++)check(w,i,G.W[j][i]);check(net.V,j,G.V[j])});check(net,"c",G.c)}
+  return{worst,count}}
+
+return{guarded,inlets,strictOrder,orderStats,verdict,MW,MH,BASE,makeDistrict,houseFacts,roadDistances,waitCost,planOrder,exhaustiveOrder,selfPlay,testSearch,testGame,testGradient,rng,search,randomMap,heuristic,tourLength,optimize,exactLength,RULES,forwardChain,backwardChain,GW,SOURCE,VILLAGE,setSpread,newBoard,waterDistance,moves,chooseMove,makeNet,forward,gradients,trainEpoch,loss,accuracy,makeData};
+})();
+</script>
+<script>
+/* =====================================================================
+   INTERFACE CODE. All AI logic lives in the "engine" block above.
+   ===================================================================== */
+/* ===== Edit your details here ===== */
+const STUDENT={name:"Mahnoor Asif",roll:"[Roll number]"};
+
+const E=Engine,$=id=>document.getElementById(id);
+let PAL={};
+const css=v=>PAL[v]||(PAL[v]=getComputedStyle(document.documentElement).getPropertyValue("--"+v).trim());
+function fit(cv,ratio){const w=cv.clientWidth||600,h=Math.round(w*ratio),d=window.devicePixelRatio||1,pw=Math.round(w*d),ph=Math.round(h*d);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph;cv.style.height=h+"px"}const c=cv.getContext("2d");c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);c.globalAlpha=1;c.setLineDash([]);return{c,w,h}}
+function lineChart(cv,vals,ratio){const{c,w,h}=fit(cv,ratio||0.45);c.font="11px ui-monospace, monospace";c.fillStyle=css("muted");
+  if(!vals.length){c.fillText("Press Run to draw the curve.",8,h/2);return}
+  const hi=Math.max(...vals),lo=Math.min(...vals),span=hi-lo||1;c.strokeStyle=css("water");c.lineWidth=2;c.beginPath();
+  vals.forEach((v,i)=>{const x=6+(w-12)*i/Math.max(1,vals.length-1),y=16+(h-32)*(1-(v-lo)/span);i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke();
+  const f=v=>v.toFixed(v<10?3:0);c.fillText(f(hi),6,12);c.fillText(f(lo),6,h-4)}
+/* one repeating timer per lab; tick() returns false when finished */
+function player(tick,delay){let t=0;return{play(){clearInterval(t);t=setInterval(()=>{if(tick()===false)this.pause()},delay())},pause(){clearInterval(t);t=0},get on(){return t!==0}}}
+const speed=id=>+$(id).value;
+function cursorKeys(cv,move,act){cv.addEventListener("keydown",e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(d){e.preventDefault();move(d[0],d[1])}else if(e.key==="Enter"||e.key===" "){e.preventDefault();act()}})}
+function drawCell(c,x,y,s,v,state,k=1){c.fillStyle=css(v===2?"wall":v===1?"soft":"road");c.fillRect(x,y,s-1,s-1);
+  if(state){const q=(s-1)*(.25+.75*ease(k));c.fillStyle=css(state==="seen"?"seen":"front");c.fillRect(x+(s-1-q)/2,y+(s-1-q)/2,q,q)}
+  c.lineWidth=1;
+  if(v===2){c.strokeStyle=css("road");c.beginPath();c.moveTo(x+s*.25,y+s*.25);c.lineTo(x+s*.75,y+s*.75);c.moveTo(x+s*.75,y+s*.25);c.lineTo(x+s*.25,y+s*.75);c.stroke()}
+  if(v===1){const b=FX?Math.sin(CLOCK/380+x/s*.9+y/s*.6)*s*.09:0;y+=b;c.strokeStyle=css("water");c.lineWidth=1.5;c.beginPath();c.moveTo(x+s*.15,y+s*.72);c.quadraticCurveTo(x+s*.35,y+s*.55,x+s*.5,y+s*.72);c.quadraticCurveTo(x+s*.65,y+s*.89,x+s*.85,y+s*.72);c.stroke();y-=b}
+  if(state){c.beginPath();c.arc(x+s*.5,y+s*.35,s*(state==="seen"?.08:.16),0,7);if(state==="seen"){c.fillStyle=css("ink");c.fill()}else{c.strokeStyle=css("ink");c.lineWidth=1;c.stroke()}}}
+function drawPath(c,path,s,W){if(path.length<2)return;c.strokeStyle=css("alert");c.lineWidth=Math.max(3,s*.22);c.lineJoin="round";c.beginPath();path.forEach((i,k)=>{const x=(i%W+.5)*s,y=((i/W|0)+.5)*s;k?c.lineTo(x,y):c.moveTo(x,y)});c.stroke()}
+function tag(c,i,t,s,W){const x=i%W*s,y=(i/W|0)*s;c.fillStyle=css("ink");c.fillRect(x,y,s-1,s-1);c.fillStyle=css("panel");c.font=`700 ${Math.max(8,s*(t.length>1?.55:.7))}px system-ui`;c.textAlign="center";c.textBaseline="middle";c.fillText(t,x+s/2,y+s/2+1)}
+function canvasCell(cv,ev,W,H){const b=cv.getBoundingClientRect(),x=Math.floor((ev.clientX-b.left)/b.width*W),y=Math.floor((ev.clientY-b.top)/b.height*H);return x<0||y<0||x>=W||y>=H?-1:y*W+x}
+
+/* =====================================================================
+   ANIMATION LAYER: drawing only. It reads lab state and never changes
+   any AI result.
+   ===================================================================== */
+let FX=!matchMedia("(prefers-reduced-motion: reduce)").matches,CLOCK=0,RAF=0;
+const BORN=new Map();
+/* progress 0..1 since this key was first drawn */
+const age=(key,dur=350)=>{if(!FX)return 1;if(!BORN.has(key))BORN.set(key,CLOCK);return Math.max(0,Math.min(1,(CLOCK-BORN.get(key))/dur))};
+const forget=prefix=>{for(const k of[...BORN.keys()])if(k.startsWith(prefix))BORN.delete(k)};
+const ease=k=>1-Math.pow(1-k,3);
+
+/* point d cells along a grid path */
+function pathPoint(path,s,W,d){const i=Math.max(0,Math.min(path.length-2,Math.floor(d))),k=Math.max(0,Math.min(1,d-i)),a=path[i],b=path[i+1]??a;
+  const ax=(a%W+.5)*s,ay=((a/W|0)+.5)*s,bx=(b%W+.5)*s,by=((b/W|0)+.5)*s;return{x:ax+(bx-ax)*k,y:ay+(by-ay)*k,a:Math.atan2(by-ay,bx-ax),i}}
+function boat(c,x,y,angle,r){c.save();c.translate(x,y);
+  if(FX)for(let k=0;k<3;k++){const p=(CLOCK/700+k/3)%1;c.globalAlpha=(1-p)*.6;c.strokeStyle=css("water");c.lineWidth=2;c.beginPath();c.arc(0,0,r*(.8+p*1.5),0,7);c.stroke()}
+  c.globalAlpha=1;c.rotate(angle);c.fillStyle=css("alert");c.strokeStyle=css("panel");c.lineWidth=2;
+  c.beginPath();c.moveTo(r*1.25,0);c.lineTo(r*.3,-r*.75);c.lineTo(-r,-r*.6);c.lineTo(-r,r*.6);c.lineTo(r*.3,r*.75);c.closePath();c.fill();c.stroke();
+  c.fillStyle=css("panel");c.beginPath();c.arc(-r*.2,0,r*.3,0,7);c.fill();c.restore()}
+/* draw the first d cells of a path, with the boat at its head */
+function trail(c,path,s,W,d,showBoat=true){if(path.length<2)return;d=Math.max(0,Math.min(path.length-1,d));
+  const head=pathPoint(path,s,W,d);c.save();c.strokeStyle=css("alert");c.lineWidth=Math.max(3,s*.22);c.lineJoin=c.lineCap="round";c.beginPath();
+  for(let k=0;k<=head.i;k++){const x=(path[k]%W+.5)*s,y=((path[k]/W|0)+.5)*s;k?c.lineTo(x,y):c.moveTo(x,y)}c.lineTo(head.x,head.y);c.stroke();
+  if(FX){c.strokeStyle=css("panel");c.lineWidth=Math.max(1,s*.07);c.setLineDash([s*.25,s*.45]);c.lineDashOffset=-CLOCK/35;c.stroke()}
+  c.restore();if(showBoat)boat(c,head.x,head.y,head.a,Math.max(5,s*.45))}
+function rain(c,w,h,n){if(!FX)return;c.save();c.strokeStyle=css("water");c.lineWidth=1.2;c.globalAlpha=.5;c.beginPath();
+  for(let i=0;i<n;i++){const x=(i*73.7+CLOCK*.04)%w,y=(i*137.3+CLOCK*(.35+(i%5)*.04))%h;c.moveTo(x,y);c.lineTo(x-3,y+10)}c.stroke();c.restore()}
+
+/* ---------- Overview: flood scene ---------- */
+function heroScene(){const{c,w,h}=fit($("hero"),innerWidth<600?0.55:0.3),t=FX?CLOCK/1000:1;
+  const sky=c.createLinearGradient(0,0,0,h);sky.addColorStop(0,css("seen"));sky.addColorStop(1,css("panel"));c.fillStyle=sky;c.fillRect(0,0,w,h);
+  c.fillStyle=css("muted");c.globalAlpha=.35;for(let i=0;i<4;i++){const x=((i*w/3+t*(8+i*3))%(w+160))-80,y=h*.12+(i%2)*h*.08;for(const[dx,dy,r]of[[0,0,18],[20,-9,23],[43,0,17]]){c.beginPath();c.arc(x+dx,y+dy,r,0,7);c.fill()}}c.globalAlpha=1;
+  const wave=(base,amp,len,sp,color,alpha)=>{c.globalAlpha=alpha;c.fillStyle=css(color);c.beginPath();c.moveTo(0,h);for(let x=0;x<=w+6;x+=6)c.lineTo(x,base+Math.sin(x/len+t*sp)*amp+Math.sin(x/(len*.47)-t*sp*1.4)*amp*.4);c.lineTo(w,h);c.fill();c.globalAlpha=1};
+  wave(h*.64,h*.025,44,1.1,"soft",1);
+  [[.12,1],[.42,.8],[.86,1.1]].forEach(([fx,k],i)=>{const x=w*fx,y=h*.72,s=h*.19*k;c.fillStyle=css("panel");c.strokeStyle=css("ink");c.lineWidth=1.5;c.fillRect(x-s/2,y-s,s,s);c.strokeRect(x-s/2,y-s,s,s);
+    c.fillStyle=css("sand");c.beginPath();c.moveTo(x-s*.68,y-s);c.lineTo(x,y-s*1.6);c.lineTo(x+s*.68,y-s);c.closePath();c.fill();
+    /* person waving on the roof */
+    const px=x+s*.12,py=y-s*1.62,arm=Math.sin(t*5+i*2)*s*.14;c.strokeStyle=css("ink");c.lineWidth=2;c.beginPath();c.arc(px,py-s*.22,s*.09,0,7);c.moveTo(px,py-s*.13);c.lineTo(px,py+s*.15);c.moveTo(px,py-s*.04);c.lineTo(px+s*.2,py-s*.2+arm);c.moveTo(px,py-s*.04);c.lineTo(px-s*.17,py+s*.07);c.stroke()});
+  wave(h*.71,h*.03,36,1.7,"water",.75);
+  const bx=((t*42)%(w+120))-60,by=h*.74+Math.sin(t*2.6)*h*.02,u=Math.max(16,h*.12);c.save();c.translate(bx,by);c.rotate(Math.sin(t*2.6+1)*.06);
+  c.fillStyle=css("alert");c.beginPath();c.moveTo(-u*1.3,-u*.25);c.lineTo(u*1.5,-u*.25);c.lineTo(u*.95,u*.4);c.lineTo(-u,u*.4);c.closePath();c.fill();
+  c.fillStyle=css("ink");for(const dx of[-u*.5,u*.25]){c.beginPath();c.arc(dx,-u*.55,u*.2,0,7);c.fill()}
+  c.strokeStyle=css("ink");c.lineWidth=2;c.beginPath();c.moveTo(u*.85,-u*.25);c.lineTo(u*.85,-u*1.25);c.stroke();c.fillStyle=css("sand");c.beginPath();c.moveTo(u*.85,-u*1.25);c.lineTo(u*1.4,-u*1.1+Math.sin(t*8)*2);c.lineTo(u*.85,-u*.95);c.fill();c.restore();
+  wave(h*.82,h*.03,52,2.1,"water",.9);heroExtras(c,w,h,t);rain(c,w,h,Math.round(w/9))}
+
+/* ---------- Expert system: inference graph ---------- */
+function eGraph(){const trace=X.fc.trace,shown=trace.slice(0,X.at),level=new Map();
+  trace.forEach(t=>{t.cond.forEach(n=>level.has(n)||level.set(n,0));level.set(t.out,t.pass)});
+  const cols=[];level.forEach((l,n)=>(cols[l]=cols[l]||[]).push(n));
+  const cv=$("eGraph"),width=cv.clientWidth||600,tall=Math.max(150,Math.max(1,...cols.map(a=>a?a.length:0))*42+16),{c,w,h}=fit(cv,tall/width);
+  c.textAlign="center";c.textBaseline="middle";c.font="10px ui-monospace, monospace";
+  if(!trace.length){c.fillStyle=css("muted");c.fillText("No rule can fire with these facts.",w/2,h/2);return}
+  const n=cols.length,cw=w/n,bw=Math.min(cw-14,150),pos=new Map();
+  cols.forEach((a,i)=>a&&a.forEach((name,j)=>pos.set(name,{x:cw*(i+.5),y:h*(j+.5)/a.length})));
+  const have=new Set(X.facts);
+  shown.forEach((t,ri)=>{const b=pos.get(t.out),k=ease(age("e:"+t.id,600));have.add(t.out);
+    t.cond.forEach((name,j)=>{const a=pos.get(name),x0=a.x+bw/2,x1=b.x-bw/2,mx=(x0+x1)/2;
+      const at=u=>({x:(1-u)**3*x0+3*(1-u)**2*u*mx+3*(1-u)*u*u*mx+u**3*x1,y:(1-u)**3*a.y+3*(1-u)**2*u*a.y+3*(1-u)*u*u*b.y+u**3*b.y});
+      c.strokeStyle=css(ri===shown.length-1?"alert":"water");c.lineWidth=ri===shown.length-1?2.5:1.2;c.beginPath();c.moveTo(x0,a.y);
+      for(let u=0.05;u<=k+0.001;u+=0.05){const p=at(u);c.lineTo(p.x,p.y)}c.stroke();
+      if(FX){const p=at((CLOCK/1300+ri*.17+j*.3)%1*k);c.fillStyle=css("alert");c.beginPath();c.arc(p.x,p.y,2.8,0,7);c.fill()}})});
+  pos.forEach((p,name)=>{const on=have.has(name),k=on?ease(age("n:"+name,450)):1,derived=level.get(name)>0,s=on&&derived?.6+.4*k+Math.sin(k*Math.PI)*.12:1;
+    const ww=bw*s,hh=32*s;c.fillStyle=css(on&&derived?"front":"panel");c.strokeStyle=css(on?"ink":"line");c.lineWidth=derived?1.8:1;c.setLineDash(on?[]:[4,3]);
+    c.beginPath();c.rect(p.x-ww/2,p.y-hh/2,ww,hh);c.fill();c.stroke();c.setLineDash([]);
+    const words=name.split("_"),lines=[words[0],words.slice(1).join(" ")].filter(Boolean);c.fillStyle=css(on?"ink":"muted");
+    lines.forEach((l,i)=>c.fillText(l,p.x,p.y+(i-(lines.length-1)/2)*11,ww-4))})}
+
+/* ---------- Neural network: signals flowing through the layers ---------- */
+function netDraw(){const{c,w,h}=fit($("nNet"),innerWidth<600?0.8:0.7),x=[$("nX").value*2-1,$("nY").value*2-1],f=E.forward(N.net,x),H=N.net.W.length;
+  const inp=[{x:w*.12,y:h*.3,v:x[0],t:"rain"},{x:w*.12,y:h*.7,v:x[1],t:"river"}],hid=N.net.W.map((_,j)=>({x:w*.5,y:h*(j+.5)/H,v:f.a[j]})),out={x:w*.86,y:h/2,v:f.y};
+  const R=Math.min(17,h/H*.4);let id=0;
+  const edge=(a,b,weight,signal)=>{const k=id++;c.strokeStyle=css(weight<0?"alert":"water");c.lineWidth=Math.min(5,.5+Math.abs(weight)*.8);c.setLineDash(weight<0?[6,4]:[]);c.globalAlpha=.6;
+    c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();c.setLineDash([]);c.globalAlpha=1;
+    if(FX){const p=(CLOCK/1500+(k*.137)%1)%1;c.fillStyle=css("ink");c.beginPath();c.arc(a.x+(b.x-a.x)*p,a.y+(b.y-a.y)*p,Math.min(4.5,1+Math.abs(weight*signal)*1.4),0,7);c.fill()}};
+  hid.forEach((n,j)=>{inp.forEach((a,i)=>edge(a,n,N.net.W[j][i],x[i]));edge(n,out,N.net.V[j],f.a[j])});
+  c.textAlign="center";c.textBaseline="middle";
+  const node=(n,r,label,color)=>{const pulse=FX?1+Math.sin(CLOCK/350+n.y)*.04*Math.min(1,Math.abs(n.v)):1;
+    c.fillStyle=css("panel");c.beginPath();c.arc(n.x,n.y,r*pulse,0,7);c.fill();c.globalAlpha=Math.min(1,Math.abs(n.v))*.75;c.fillStyle=css(color);c.fill();c.globalAlpha=1;c.strokeStyle=css("ink");c.lineWidth=1.5;c.stroke();
+    c.fillStyle=css("ink");c.font=`700 ${Math.max(8,Math.min(12,r*.75))}px ui-monospace,monospace`;c.fillText(label,n.x,n.y)};
+  inp.forEach(n=>{node(n,19,n.v.toFixed(2),"soft");c.font="11px system-ui";c.fillText(n.t,n.x,n.y+29)});
+  hid.forEach(n=>node(n,R,n.v.toFixed(1),n.v<0?"alert":"water"));
+  node(out,25,(f.y*100).toFixed(0)+"%",f.y>=.5?"alert":"ok");c.font="700 12px system-ui";c.fillText(f.y>=.5?"FLOOD":"SAFE",out.x,out.y+37)}
+
+/* ---------- One shared animation loop for the visible page ---------- */
+function animate(t){if(!FX)return;CLOCK=t;const id=document.querySelector("section.tab.on")?.id;
+  const f={home:heroScene,route:sDraw,mission:mDraw,tour:tMap,expert:eGraph,neural:netDraw}[id];if(f)f();RAF=requestAnimationFrame(animate)}
+function setMotion(on){FX=on;cancelAnimationFrame(RAF);document.documentElement.dataset.motion=on?"on":"off";$("motion").textContent=on?"❚❚ Motion":"▶ Motion";
+  $("motion").setAttribute("aria-pressed",on);if(on)RAF=requestAnimationFrame(animate)}
+
+/* ---------------- Route lab ---------------- */
+const W=E.MW,H=E.MH;
+const S={start:E.BASE,goal:7*W+22,seed:11,res:null,at:0,cur:E.BASE,kb:false,note:""};
+S.grid=E.randomMap(W,H,S.seed,S.start,S.goal);
+const xy=i=>`(${i%W},${i/W|0})`;
+const WHY={astar:"A* expands the frontier cell with the lowest f = g + h: cost already paid plus estimated cost left.",ucs:"Uniform cost expands the cell with the lowest g, so it grows outward by cost and ignores where V is.",greedy:"Greedy expands the cell that looks closest to V (lowest h). It is quick but can return a costly route.",bfs:"Breadth-first expands cells in the order discovered. It finds the fewest steps and ignores flood cost.",dfs:"Depth-first follows the newest discovery as far as it can, so its route is often long."};
+function sDraw(){const{c,w}=fit($("sCv"),H/W),s=w/W,state=new Map(),val=new Map();
+  if(S.res)for(let k=0;k<S.at;k++){const o=S.res.order[k];state.set(o.id,"seen");val.set(o.id,o.g+o.h);o.add.forEach(i=>state.get(i)==="seen"||state.set(i,"front"))}
+  for(let i=0;i<W*H;i++){const x=i%W*s,y=(i/W|0)*s;const st=state.get(i);drawCell(c,x,y,s,S.grid[i],st,st?age("s:"+i+st,320):1);
+    if(s>=26&&val.has(i)){c.fillStyle=css("ink");c.font=`${s*.3}px ui-monospace,monospace`;c.textAlign="center";c.textBaseline="bottom";c.fillText(val.get(i).toFixed(0),x+s/2,y+s-3)}}
+  if(S.res&&S.at>=S.res.order.length&&S.res.found){const L=S.res.path.length-1,k=age("sp",L*70);trail(c,S.res.path,s,W,k<1||!FX?k*L:(CLOCK/160)%(L+4))}
+  tag(c,S.start,"S",s,W);tag(c,S.goal,"V",s,W);
+  if(FX){const p=(CLOCK/1100)%1;c.globalAlpha=1-p;c.strokeStyle=css("alert");c.lineWidth=2;c.beginPath();c.arc((S.goal%W+.5)*s,((S.goal/W|0)+.5)*s,s*(.6+p*1.6),0,7);c.stroke();c.globalAlpha=1}
+  if(S.kb){c.strokeStyle=css("alert");c.lineWidth=3;c.strokeRect(S.cur%W*s,(S.cur/W|0)*s,s-1,s-1)}}
+function sShow(){const r=S.res,done=r&&S.at>=r.order.length,algo=$("sAlgo").value;$("sExp").textContent=S.at;
+  $("sCost").textContent=done&&r.found?r.cost:"–";$("sLen").textContent=done&&r.found?r.path.length-1:"–";$("sMax").textContent=done?r.maxFrontier:"–";
+  let why=WHY[algo];
+  if(r&&S.at){const o=r.order[S.at-1];why+=` Now expanding ${xy(o.id)}: g = ${o.g}, h = ${o.h.toFixed(1)}, f = ${(o.g+o.h).toFixed(1)}.`;
+    if(done)why=r.found?`Reached V with path cost ${r.cost} after exploring ${r.expanded} cells. ${WHY[algo]}`:`No path: all ${r.expanded} reachable cells were explored and V was not among them. Clear some blocked cells and press Run again.`}
+  $("sWhy").textContent=S.note||why;
+  const from=Math.max(0,S.at-40);
+  $("sLog").textContent=r?r.order.slice(from,S.at).map((o,k)=>`${from+k+1}. ${xy(o.id)} g=${o.g} h=${o.h.toFixed(1)} f=${(o.g+o.h).toFixed(1)}, +${o.add.length} to frontier`).reverse().join("\n"):"";
+  sDraw()}
+function sPrepare(){forget("s");S.res=E.search(S.grid,W,H,S.start,S.goal,$("sAlgo").value,$("sHeur").value);S.at=0;S.note=""}
+function sAdvance(n){S.note="";S.at=Math.min(S.res.order.length,S.at+n);sShow();return S.at<S.res.order.length}
+const sP=player(()=>sAdvance(speed("sSpeed")),()=>50);
+function sReset(){forget("s");sP.pause();S.res=null;S.at=0;S.note="";sShow()}
+$("sRun").onclick=()=>{if(!S.res||S.at>=S.res.order.length)sPrepare();sP.play()};
+$("sStep").onclick=()=>{sP.pause();if(!S.res)sPrepare();sAdvance(1)};
+$("sPause").onclick=()=>sP.pause();$("sReset").onclick=sReset;
+$("sMap").onclick=()=>{S.grid=E.randomMap(W,H,++S.seed,S.start,S.goal);sReset()};
+$("sClear").onclick=()=>{S.grid.fill(0);sReset()};
+$("sWalled").onclick=()=>{for(const n of[S.goal-1,S.goal+1,S.goal-W,S.goal+W])if(n>=0&&n<W*H&&n!==S.start)S.grid[n]=2;sReset()};
+$("sAlgo").onchange=$("sHeur").onchange=sReset;
+function sApply(i){const br=$("sBrush").value;
+  if(br==="i"){const o=S.res&&S.res.order.slice(0,S.at).find(o=>o.id===i);S.note=o?`Cell ${xy(i)}: g = ${o.g}, h = ${o.h.toFixed(1)}, f = ${(o.g+o.h).toFixed(1)}.`:`Cell ${xy(i)} has not been explored yet. Its heuristic h = ${E.heuristic(i,S.goal,W,$("sHeur").value).toFixed(1)}.`;sShow();return}
+  if(br==="s"){if(i!==S.goal){S.start=i;S.grid[i]=0}}else if(br==="v"){if(i!==S.start){S.goal=i;S.grid[i]=0}}else if(i!==S.start&&i!==S.goal)S.grid[i]=+br;sReset()}
+$("sCv").addEventListener("click",e=>{S.kb=false;const i=canvasCell($("sCv"),e,W,H);if(i>=0)sApply(i)});
+cursorKeys($("sCv"),(dx,dy)=>{S.kb=true;const x=Math.min(W-1,Math.max(0,S.cur%W+dx)),y=Math.min(H-1,Math.max(0,(S.cur/W|0)+dy));S.cur=y*W+x;sDraw()},()=>{S.kb=true;sApply(S.cur)});
+
+/* ---------------- Tour ---------------- */
+const T={seed:5,pts:[],res:null,at:0,cur:{x:50,y:32},kb:false};
+function tPoints(){const r=E.rng(T.seed);T.pts=Array.from({length:14},()=>({x:4+r()*92,y:4+r()*57}))}
+tPoints();
+const TWHY={ga:"Genetic algorithm: keeps 60 routes. Shorter routes are more likely to become parents, their orders are combined and sometimes mutated. The best two always survive.",sa:"Simulated annealing: reverses one segment at a time. Worse routes are sometimes accepted while the temperature is high, which helps escape a poor region.",two:"2-opt: starts with a random order and keeps reversing segments while that shortens the route. It stops at a local minimum.",nn:"Nearest neighbour: always travels to the closest unvisited family. It is instant but can leave a long trip home."};
+function tMap(){const{c,w}=fit($("tCv"),0.65),k=w/100,h=T.res?T.res.history[T.at]:null;
+  if(h){c.strokeStyle=css("water");c.lineWidth=2.5;if(FX){c.setLineDash([10,5]);c.lineDashOffset=-CLOCK/40}c.beginPath();h.tour.forEach((i,j)=>{const p=T.pts[i];j?c.lineTo(p.x*k,p.y*k):c.moveTo(p.x*k,p.y*k)});c.closePath();c.stroke();c.setLineDash([]);
+    if(FX){const P=h.tour.map(i=>({x:T.pts[i].x*k,y:T.pts[i].y*k}));P.push(P[0]);const len=P.slice(1).map((p,i)=>Math.hypot(p.x-P[i].x,p.y-P[i].y)),total=len.reduce((a,b)=>a+b,0);let d=(CLOCK*.09)%total,i=0;while(d>len[i]&&i<len.length-1)d-=len[i++];const a=P[i],b=P[i+1],u=len[i]?d/len[i]:0;boat(c,a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,Math.atan2(b.y-a.y,b.x-a.x),8)}}
+  T.pts.forEach((p,i)=>{c.fillStyle=css(i?"alert":"ink");if(i){c.beginPath();c.arc(p.x*k,p.y*k,6,0,7);c.fill()}else c.fillRect(p.x*k-8,p.y*k-8,16,16)});
+  if(T.kb){c.strokeStyle=css("ink");c.lineWidth=2;const x=T.cur.x*k,y=T.cur.y*k;c.beginPath();c.moveTo(x-11,y);c.lineTo(x+11,y);c.moveTo(x,y-11);c.lineTo(x,y+11);c.stroke()}}
+function tDraw(){tMap();const h=T.res?T.res.history[T.at]:null;
+  $("tNum").textContent=T.pts.length;$("tLen").textContent=h?h.len.toFixed(1):"–";$("tImp").textContent=h?((1-h.len/T.res.history[0].len)*100).toFixed(0)+"%":"–";$("tIt").textContent=h?`${T.at+1}/${T.res.history.length}`:"–";
+  lineChart($("tChart"),T.res?T.res.history.slice(0,T.at+1).map(x=>x.len):[]);
+  $("tWhy").textContent=T.pts.length<3?"Add at least three locations, then press Run.":TWHY[$("tAlgo").value]+(T.res&&T.at===T.res.history.length-1?` Finished with length ${T.res.len.toFixed(1)}.`:"")}
+function tPrepare(){if(T.pts.length<3){tDraw();return false}T.res=E.optimize(T.pts,$("tAlgo").value,T.seed);T.at=0;return true}
+function tAdvance(n){T.at=Math.min(T.res.history.length-1,T.at+n);tDraw();return T.at<T.res.history.length-1}
+const tP=player(()=>tAdvance(Math.max(1,Math.round(speed("tSpeed")/3))),()=>Math.round(220-speed("tSpeed")*19));
+function tReset(){tP.pause();T.res=null;T.at=0;tDraw()}
+$("tRun").onclick=()=>{if((!T.res||T.at>=T.res.history.length-1)&&!tPrepare())return;tDraw();tP.play()};
+$("tStep").onclick=()=>{tP.pause();if(!T.res){if(tPrepare())tDraw()}else tAdvance(1)};
+$("tPause").onclick=()=>tP.pause();$("tReset").onclick=tReset;$("tSpeed").oninput=()=>{if(tP.on)tP.play()};
+$("tNew").onclick=()=>{T.seed++;tPoints();tReset()};
+$("tAdd").onclick=()=>{if(T.pts.length<40){T.pts.push({x:4+Math.random()*92,y:4+Math.random()*57});tReset()}};
+$("tDel").onclick=()=>{if(T.pts.length>1){T.pts.pop();tReset()}};
+$("tAlgo").onchange=tReset;
+function tToggle(x,y,radius){const i=T.pts.findIndex((p,i)=>i&&Math.hypot(p.x-x,p.y-y)<radius);if(i>0)T.pts.splice(i,1);else if(T.pts.length<40)T.pts.push({x,y});tReset()}
+$("tCv").addEventListener("click",e=>{T.kb=false;const b=$("tCv").getBoundingClientRect();tToggle((e.clientX-b.left)/b.width*100,(e.clientY-b.top)/b.width*100,1400/b.width)});
+cursorKeys($("tCv"),(dx,dy)=>{T.kb=true;T.cur.x=Math.min(98,Math.max(2,T.cur.x+dx*3));T.cur.y=Math.min(63,Math.max(2,T.cur.y+dy*3));tDraw()},()=>{T.kb=true;tToggle(T.cur.x,T.cur.y,3)});
+
+/* ---------------- Expert system ---------------- */
+const FLAGS=[["vulnerable","Child or elderly person present",1],["injured","Someone is injured",0],["water_rising","Water is still rising",1],["building_weak","Building is weak",0],["road_blocked","Road is blocked",0],["live_power_lines","Power lines are live",0],["boat_available","A boat is available",1],["night","It is night",0]];
+const ACTIONS={dispatch_now:"dispatch now",send_boat:"send a boat",request_air_support:"request air support",needs_medic:"include a medic",cut_power_first:"get power cut first",carry_lights:"carry lights"};
+$("eFacts").insertAdjacentHTML("beforeend",FLAGS.map(([id,t,on])=>`<label class="chk"><input type="checkbox" id="f_${id}" ${on?"checked":""}>${t}</label>`).join(""));
+$("eGoal").innerHTML=[...new Set(E.RULES.map(r=>r[2]))].map(g=>`<option${g==="priority_critical"?" selected":""}>${g}</option>`).join("");
+const X={at:0,facts:null,fc:null};
+function eFactSet(){const d=+$("eDepth").value,n=Math.max(0,+$("ePeople").value||0),f=new Set();
+  if(d>=1.2)f.add("deep_water");else if(d>=0.3)f.add("shallow_water");if(n>0)f.add("people_trapped");if(n>=8)f.add("large_group");
+  FLAGS.forEach(([id])=>{if($("f_"+id).checked)f.add(id)});if(!f.has("boat_available"))f.add("no_boat");return f}
+function eCompute(){X.facts=eFactSet();X.fc=E.forwardChain(X.facts)}
+function eShow(){const{trace}=X.fc,shown=trace.slice(0,X.at),done=X.at>=trace.length,known=new Set([...X.facts,...shown.map(t=>t.out)]);
+  $("eDepthV").textContent=(+$("eDepth").value).toFixed(1)+" m";
+  const v=E.verdict(known);
+  $("eVerdict").textContent=done?v.label:"Reasoning…";$("eVerdict").style.color=`var(--${done?["ok","ok","sand","alert"][v.level]:"muted"})`;
+  const a=Object.keys(ACTIONS).filter(k=>known.has(k)).map(k=>ACTIONS[k]);$("eActions").textContent=a.length?"Actions: "+a.join(", ")+".":"No special action derived yet.";
+  $("eObs").textContent=X.facts.size;$("eDer").textContent=shown.length;$("ePass").textContent=shown.length?shown[shown.length-1].pass:0;
+  const last=shown[shown.length-1];
+  $("eWhy").textContent=done?`${v.conflict} ${trace.length} rule(s) fired.`:last?`${last.id} fired because ${last.cond.join(" and ")} ${last.cond.length>1?"are":"is"} true, so ${last.out} was added.`:"Only the observed facts are known. Press Step to apply the first matching rule.";
+  $("eTrace").textContent="Observed: "+[...X.facts].join(", ")+"\n\n"+(shown.map(t=>`Pass ${t.pass}  ${t.id}: ${t.cond.join(" ∧ ")} → ${t.out}`).join("\n")||"No rule applied yet.");
+  const fired=new Set(shown.map(t=>t.id));
+  $("eRules").innerHTML="<tr><th>Rule</th><th>IF</th><th>THEN</th></tr>"+E.RULES.map(([i,c,o])=>`<tr><td class="n">${fired.has(i)?"✓ ":""}${i}</td><td class="n">${c.join(" ∧ ")}</td><td class="n">${o}</td></tr>`).join("");
+  $("eProof").textContent=E.backwardChain($("eGoal").value,X.facts).lines.join("\n");
+  if(!shown.length){forget("e:");forget("n:")}
+  const ev=$("eVerdict");if(ev.dataset.v!==ev.textContent){ev.dataset.v=ev.textContent;ev.classList.remove("pop");void ev.offsetWidth;ev.classList.add("pop")}
+  eGraph()}
+function eAll(){eP.pause();eCompute();X.at=X.fc.trace.length;eShow()}
+const eP=player(()=>{X.at++;eShow();return X.at<X.fc.trace.length},()=>1300-speed("eSpeed")*115);
+$("eRun").onclick=()=>{if(X.at>=X.fc.trace.length){X.at=0;eShow()}eP.play()};
+$("eStep").onclick=()=>{eP.pause();X.at=X.at>=X.fc.trace.length?0:X.at+1;eShow()};
+$("ePause").onclick=()=>eP.pause();$("eSpeed").oninput=()=>{if(eP.on)eP.play()};
+$("eReset").onclick=()=>{$("eDepth").value=1.5;$("ePeople").value=4;FLAGS.forEach(([id,,on])=>$("f_"+id).checked=!!on);$("eGoal").value="priority_critical";eAll()};
+$("eFacts").addEventListener("input",eAll);$("eGoal").onchange=eShow;
+
+/* ---------------- Game (shared by the Game page and Mission step 5) ---------------- */
+const cellName=i=>"row "+((i/6|0)+1)+", column "+(i%6+1);
+function newGame(spread,sources){const b=E.newBoard(sources);return{b,water:true,spread,over:"",last:-1,scores:null,info:null}}
+function play(g,i){g.b[i]=g.water?1:2;g.last=i;g.water=!g.water;g.scores=null;E.setSpread(g.spread);const d=E.waterDistance(g.b);if(d&&d!==Infinity&&!E.moves(g.b,g.water).length)g.water=!g.water;
+  if(d===0)g.over="Water reached the village. Flood wins.";else if(d===Infinity)g.over="Every route to the village is cut. Sandbags win."}
+function aiMove(g,depth,prune){E.setSpread(g.spread);const water=g.water,t=performance.now(),r=E.chooseMove(g.b,water,depth,prune,true),ms=performance.now()-t;
+  play(g,r.move);g.scores=r.scores;g.info={r,ms,water,depth,prune}}
+function drawBoard(el,g,legal,onPick){const now=performance.now();if(el.dataset.last!==String(g.last)){el.dataset.last=g.last;el.dataset.t=now}const since=now-el.dataset.t;
+  const vals=new Map(((!g.over&&g.scores)||[]).map(s=>[s.m,s.v]));el.innerHTML="";
+  E.setSpread(g.spread);g.b.forEach((v,i)=>{const b=document.createElement("button"),safe=!v&&E.guarded(i);b.className=(v===1?"w":v===2?"s":safe?"p":"")+(i===E.VILLAGE?" v":"")+(i===g.last?" last"+(since<600?" fresh":""):"");if(i===g.last&&since<600)b.style.animationDelay=-since+"ms";
+    b.innerHTML=(i===E.VILLAGE?"V":v===1?"<i>≈</i>":v===2?"▦":safe?"⊘":"")+(!v&&vals.has(i)?`<small>${vals.get(i)}</small>`:"");
+    b.setAttribute("aria-label",cellName(i)+(v===1?", water":v===2?", sandbag":i===E.VILLAGE?", village":safe?", empty, no sandbags allowed":", empty"));b.disabled=!legal.includes(i);b.onclick=()=>onPick(i);el.append(b)})}
+let G,gTimer=0;
+const humanTurn=()=>!G.over&&!gP.on&&$("gRole").value===(G.water?"water":"sand");
+function gShow(){E.setSpread(G.spread);if(G.over&&!G.cheered&&location.hash==="#game"){G.cheered=true;const water=G.over.startsWith("Water");celebrate(water?"Flood wins!":"Sandbags win!",!water)}const legal=humanTurn()?E.moves(G.b,G.water):[];drawBoard($("gBoard"),G,legal,gHuman);
+  const d=E.waterDistance(G.b);$("gDist").textContent=d===Infinity?"cut off":d;
+  $("gStatus").textContent=G.over||(humanTurn()?`Your turn: ${G.water?"flood an empty cell next to the water":"place a sandbag on any empty cell"}.`:`${G.water?"Water":"Sandbags"} to move.`);
+  const n=G.info;
+  if(n){$("gNodes").textContent=n.r.nodes.toLocaleString();$("gCut").textContent=n.r.cut.toLocaleString();$("gTime").textContent=n.ms.toFixed(0);
+    const top=n.r.scores.slice().sort((a,b)=>n.water?b.v-a.v:a.v-b.v).slice(0,3);
+    $("gWhy").textContent=`The ${n.water?"water":"sandbag"} AI chose ${cellName(n.r.move)} with value ${n.r.value} after looking ${n.depth} move(s) ahead${n.prune?" with alpha-beta pruning":""}. Water wants high values and sandbags want low ones. Top candidates: ${top.map(s=>cellName(s.m)+" = "+s.v).join("; ")}. Values near ±1000 mean a forced win or loss was seen.`}
+  else{$("gNodes").textContent=$("gCut").textContent=$("gTime").textContent="–";$("gWhy").textContent="No AI move yet. After one, its choice and the value of every candidate appear here."}}
+function gAI(){if(G.over)return false;aiMove(G,+$("gDepth").value,$("gPrune").checked);gShow();return!G.over}
+function gReply(){clearTimeout(gTimer);const role=$("gRole").value;if(!G.over&&role!=="watch"&&role!==(G.water?"water":"sand"))gTimer=setTimeout(gAI,450)}
+function gHuman(i){if(!humanTurn())return;play(G,i);gShow();gReply()}
+const gP=player(()=>{const more=gAI();if(!more){gP.pause();gShow()}return more},()=>1300-speed("gSpeed")*115);
+function gNew(){gP.pause();clearTimeout(gTimer);G=newGame(+$("gSpread").value);gShow();gReply()}
+$("gRun").onclick=()=>{clearTimeout(gTimer);if(G.over)G=newGame(+$("gSpread").value);gP.play();gShow()};
+$("gStep").onclick=()=>{gP.pause();clearTimeout(gTimer);gAI();gReply()};
+$("gPause").onclick=()=>{gP.pause();clearTimeout(gTimer);gShow()};
+$("gReset").onclick=$("gRole").onchange=$("gSpread").onchange=gNew;$("gSpeed").oninput=()=>{if(gP.on)gP.play()};
+
+/* ---------------- Neural network ---------------- */
+const N={data:[],net:null,hist:[],ep:0};
+function nInit(newData){nP.pause();if(newData)N.data=E.makeData($("nData").value);N.net=E.makeNet(+$("nHid").value,$("nAct").value);N.hist=[];N.ep=0;nShow()}
+const trainSet=()=>N.data.filter(p=>!p.test);
+function nTrain(k){const tr=trainSet();for(let i=0;i<k&&N.ep<3000;i++){E.trainEpoch(N.net,tr,+$("nLr").value);N.ep++}N.hist.push(E.loss(N.net,tr));nShow();return N.ep<3000}
+const nP=player(()=>nTrain([1,2,5,10,20,30,40,60,80,100][speed("nSpeed")-1]),()=>60);
+function marker(c,x,y,flood,test){c.beginPath();if(flood){c.moveTo(x,y-6);c.lineTo(x+6,y+5);c.lineTo(x-6,y+5);c.closePath()}else c.arc(x,y,4.5,0,7);
+  c.fillStyle=css(flood?"alert":"ok");c.fill();c.strokeStyle=css(test?"ink":"panel");c.lineWidth=test?2.2:1;c.stroke()}
+function nDraw(){const{c,w,h}=fit($("nCv"),0.8),cols=60,rows=48,cw=w/cols,ch=h/rows,P=[];
+  for(let i=0;i<cols;i++){P.push([]);for(let j=0;j<rows;j++){const y=E.forward(N.net,[(i+.5)/cols*2-1,1-(j+.5)/rows*2]).y;P[i].push(y);c.globalAlpha=Math.abs(y-.5)*.6+.05;c.fillStyle=css(y>=.5?"alert":"ok");c.fillRect(i*cw,j*ch,cw+1,ch+1)}}
+  c.globalAlpha=1;c.strokeStyle=css("ink");c.lineWidth=2;c.beginPath();
+  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const a=P[i][j]>=.5;if(i+1<cols&&a!==(P[i+1][j]>=.5)){c.moveTo((i+1)*cw,j*ch);c.lineTo((i+1)*cw,(j+1)*ch)}if(j+1<rows&&a!==(P[i][j+1]>=.5)){c.moveTo(i*cw,(j+1)*ch);c.lineTo((i+1)*cw,(j+1)*ch)}}
+  c.stroke();N.data.forEach(p=>marker(c,(p.x[0]+1)/2*w,(1-p.x[1])/2*h,p.y,p.test));
+  const x=$("nX").value*w,y=(1-$("nY").value)*h;c.strokeStyle=css("ink");c.lineWidth=3;c.beginPath();c.moveTo(x-10,y);c.lineTo(x+10,y);c.moveTo(x,y-10);c.lineTo(x,y+10);c.stroke()}
+function nCalc(){const x=[$("nX").value*2-1,$("nY").value*2-1],s=E.forward(N.net,x),f=v=>v.toFixed(2);
+  const push=s.a.map((a,j)=>a*N.net.V[j]),j=push.reduce((b,v,i)=>Math.abs(v)>Math.abs(push[b])?i:b,0);
+  $("nWhy").textContent=`Flood probability is ${(s.y*100).toFixed(1)}%, so the reading is classed as ${s.y>=.5?"FLOOD":"SAFE"}. Hidden neuron h${j+1} has the largest effect and pushes toward ${push[j]>0?"flood":"safe"}.${N.ep?"":" The network is untrained, so press Run first."}`;
+  $("nCalc").textContent=`Scaled inputs: x1=${f(x[0])}, x2=${f(x[1])}\n`+N.net.W.map((w,j)=>`h${j+1} = ${N.net.act}(${f(w[0])}·x1 + ${f(w[1])}·x2 + ${f(w[2])}) = ${f(s.a[j])}  (v=${f(N.net.V[j])})`).join("\n")+`\nz = Σ v·h + ${f(N.net.c)} = ${f(s.o)}\nσ(z) = ${f(s.y)}`}
+function nShow(){nDraw();const tr=trainSet(),te=N.data.filter(p=>p.test),pc=v=>(v*100).toFixed(0)+"%";
+  $("nEp").textContent=N.ep;$("nLoss").textContent=E.loss(N.net,tr).toFixed(3);$("nTr").textContent=pc(E.accuracy(N.net,tr));$("nTe").textContent=pc(E.accuracy(N.net,te));
+  lineChart($("nChart"),N.hist,0.35);nCalc();netDraw()}
+$("nRun").onclick=()=>{if(N.ep>=3000)nInit(false);nP.play()};
+$("nStep").onclick=()=>{nP.pause();nTrain(1)};$("nPause").onclick=()=>nP.pause();
+$("nReset").onclick=$("nData").onchange=()=>nInit(true);$("nHid").onchange=$("nAct").onchange=()=>nInit(false);
+$("nX").oninput=$("nY").oninput=()=>{nDraw();nCalc();netDraw()};
+$("nAddBtn").onclick=()=>{N.data.push({x:[$("nX").value*2-1,$("nY").value*2-1],y:+$("nAdd").value,test:false});nShow()};
+$("nCv").addEventListener("click",e=>{const b=$("nCv").getBoundingClientRect();N.data.push({x:[(e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2],y:+$("nAdd").value,test:false});nShow()});
+
+/* ---------------- Mission ---------------- */
+const STEPS=["1. Forecast risk","2. Set priority","3. Order visits","4. Find roads","5. Hold the water"];
+const M={seed:21,net:null,d:null};
+function riskNet(){if(!M.net){M.net=E.makeNet(6,"tanh",3);const tr=E.makeData("curve").filter(p=>!p.test);for(let i=0;i<1500;i++)E.trainEpoch(M.net,tr,0.3)}return M.net}
+function mReset(){mLoop.pause();forget("m");M.d=E.makeDistrict(M.seed);Object.assign(M,{step:0,risk:null,pri:null,plan:null,legs:null,cells:[],at:0,game:null,why:"Press Run for the whole mission, or Step to take one stage at a time."});mShow()}
+const mWeight=l=>l===3?9:l===2?3:1;
+function mAdvance(){const hs=M.d.houses;
+  if(M.step===0){const net=riskNet(),rain=+$("mRain").value;
+    M.risk=hs.map(h=>E.forward(net,[Math.min(1,Math.max(0,h.rain+rain))*2-1,h.river*2-1]).y);
+    M.why=`A neural network (6 hidden neurons, trained just now on synthetic readings) estimated each household's flood probability. ${M.risk.filter(r=>r>=.5).length} of ${hs.length} are at 50% or more, so the fact water_rising will be added for them.`}
+  else if(M.step===1){M.pri=hs.map((h,i)=>{const f=E.houseFacts(h,M.risk[i],$("mBoat").checked),fc=E.forwardChain(f);return{f,fc,v:E.verdict(fc.known)}});
+    M.why="The expert system ran forward chaining for every household, using its observed facts plus the network's water_rising fact. "+hs.map((h,i)=>`${h.id}: ${M.pri[i].v.label.toLowerCase()}`).join(", ")+"."}
+  else if(M.step===2){const cells=[E.BASE,...hs.map(h=>h.cell)],Dm=E.roadDistances(M.d.grid,cells),w=[0,...M.pri.map(p=>mWeight(p.v.level))];
+    const options=[["Critical first",E.strictOrder(Dm,w).order],["Least weighted waiting",E.planOrder(Dm,w,M.seed).order]].map(([name,order])=>({name,order,...E.orderStats(order,Dm,w)}));
+    const k=$("mStrategy").value==="strict"?0:1,plan=options[k],other=options[1-k];M.plan={order:plan.order,options,chosen:k};
+    M.why=`${plan.name} was chosen: ${plan.order.map(i=>"H"+i).join(" → ")}. All critical households are reached after travel cost ${plan.critical} and weighted waiting is ${plan.waiting}. With "${other.name.toLowerCase()}" those figures would be ${other.critical} and ${other.waiting}.`}
+  else if(M.step===3){let prev=E.BASE;M.legs=M.plan.order.map(i=>{const goal=hs[i-1].cell,r=E.search(M.d.grid,W,H,prev,goal,"astar");prev=goal;return{i,r}});
+    M.cells=M.legs.flatMap(l=>l.r.path);M.at=1;M.shown=0;
+    M.why=`A* found the cheapest road for each leg. Total travel cost is ${M.legs.reduce((s,l)=>s+l.r.cost,0)}, exploring ${M.legs.reduce((s,l)=>s+l.r.expanded,0)} cells in all.`}
+  else if(M.step===4){const src=E.inlets(hs,M.risk),open=hs.map((h,i)=>M.risk[i]>=.5&&h.depth>=1.2?h.id:null).filter(Boolean);M.game=newGame(4,src);M.game.water=false;
+    M.why=(open.length?`Water enters from the river on the left edge, one inlet for each household with risk of at least 50% and depth of at least 1.2 m: ${open.join(", ")} (row number = house number).`:"No household is both likely to flood and deep, so water starts from a single inlet.")+" Sandbags move first and cannot go beside the village (⊘). Place them yourself or let the minimax AI defend."}
+  else return false;
+  M.step++;mShow();return true}
+function mGameAI(){const g=M.game;if(g.over)return false;aiMove(g,g.water?2:3,true);
+  M.why=`Minimax chose ${cellName(g.last)} for the ${g.info.water?"water":"sandbags"}, with value ${g.info.r.value} after searching ${g.info.r.nodes.toLocaleString()} positions.`;mShow();return!g.over}
+/* Run walks through the stages, animates the roads, then waits for the visitor at the game */
+const mLoop=player(()=>{if(M.step===4&&M.at<M.cells.length){M.at=Math.min(M.cells.length,M.at+1);mShow();return true}
+  if(M.wait>0){M.wait--;return true}M.wait=Math.round((11-speed("mSpeed"))*2.5);
+  if(M.step<5){mAdvance();return true}if(M.auto&&mGameAI())return true;mLoop.pause();mShow();return false},()=>Math.round(120-speed("mSpeed")*9));
+function mRunning(){return mLoop.on}
+function mHuman(i){const g=M.game;if(g.over||g.water||mRunning())return;play(g,i);mShow();if(!g.over)setTimeout(()=>{if(M.game===g&&!g.over&&g.water)mGameAI()},400)}
+function mReport(){const hs=M.d.houses,g=M.game;
+  return["FLOOD RESCUE AI: MISSION REPORT (synthetic data, teaching model)",`District seed ${M.d.seed}. Extra rain ${$("mRain").value}. Boat ${$("mBoat").checked?"available":"not available"}.`,"",
+  "1. RISK (neural network)",...hs.map((h,i)=>`${h.id}: rainfall ${h.rain.toFixed(2)}, river ${h.river.toFixed(2)} → ${(M.risk[i]*100).toFixed(0)}% flood probability`),"",
+  "2. PRIORITY (expert system)",...hs.map((h,i)=>{const p=M.pri[i];return`${h.id}: ${p.v.label}. Depth ${h.depth} m, ${h.people} people. Rules fired: ${p.fc.trace.map(t=>t.id).join(", ")||"none"}. ${p.v.conflict} Actions: ${Object.keys(ACTIONS).filter(k=>p.fc.known.has(k)).map(k=>ACTIONS[k]).join(", ")||"none"}.`}),"",
+  "3. VISIT ORDER",...M.plan.options.map((o,k)=>`${k===M.plan.chosen?"Chosen":"Other "} | ${o.name}: ${o.order.map(i=>"H"+i).join(" → ")}. Critical reached by ${o.critical}, weighted waiting ${o.waiting}, travel ${o.travel}.`),"",
+  "4. ROADS (A*)",...M.legs.map((l,k)=>`Leg ${k+1} to H${l.i}: cost ${l.r.cost}, ${l.r.path.length-1} steps, ${l.r.expanded} cells explored. A* is optimal here because Manhattan distance never overestimates.`),"",
+  "5. WATER (minimax with alpha-beta)",`Inlets opened in row(s): ${E.inlets(hs,M.risk).map(i=>i/6+1).join(", ")}.`,g.over||"Game still in progress."].join("\n")}
+function mDraw(){const{c,w}=fit($("mCv"),H/W),s=w/W;
+  for(let i=0;i<W*H;i++)drawCell(c,i%W*s,(i/W|0)*s,s,M.d.grid[i]);
+  if(M.cells.length){const L=M.cells.length-1;M.shown=FX?Math.min(L,M.shown+Math.max(-1,Math.min(1,(M.at-1-M.shown)*.18))):M.at-1;
+    const whole=M.at>=M.cells.length&&M.shown>L-.6;trail(c,M.cells,s,W,whole?L:M.shown,!whole);
+    if(whole){const p=pathPoint(M.cells,s,W,FX?(CLOCK/150)%(L+6):L);boat(c,p.x,p.y,p.a,Math.max(5,s*.45))}}
+  if(M.risk)M.d.houses.forEach((h,i)=>{const x=(h.cell%W+.5)*s,y=((h.cell/W|0)+.5)*s,k=ease(age("mr:"+i,900));
+    c.strokeStyle=css(M.risk[i]>=.5?"alert":"ok");c.lineWidth=Math.max(2,s*.14);c.beginPath();c.arc(x,y,s*.95,-Math.PI/2,-Math.PI/2+6.283*M.risk[i]*k);c.stroke();
+    if(FX&&M.pri&&M.pri[i].v.level===3){const p=(CLOCK/1000+i*.3)%1;c.globalAlpha=1-p;c.beginPath();c.arc(x,y,s*(1+p*1.3),0,7);c.stroke();c.globalAlpha=1}});
+  tag(c,E.BASE,"B",s,W);
+  M.d.houses.forEach((h,i)=>{tag(c,h.cell,"H"+(i+1),s,W);if(M.pri){const l=M.pri[i].v.level,x=(h.cell%W+1)*s,y=(h.cell/W|0)*s;c.font=`700 ${Math.max(11,s*.7)}px system-ui`;c.textAlign="left";c.textBaseline="middle";c.fillStyle=css(l===3?"alert":l===2?"sand":"ok");c.fillText(l===3?"▲":l===2?"◆":"●",x,y-(1-ease(age("mp:"+i,500+i*90)))*s*3)}});
+  if(M.risk)rain(c,w,W?w*H/W:0,Math.round(M.risk.reduce((a,b)=>a+b,0)/M.risk.length*110))}
+function mShow(){mDraw();const hs=M.d.houses,done=M.step===5&&M.game.over;
+  $("mSteps").innerHTML=STEPS.map((t,i)=>`<li class="${i<M.step-1||(i===M.step-1&&(M.step<5||done))?"done":i===M.step-1||(M.step===0&&i===0)?"now":""}">${t}</li>`).join("");
+  $("mWhy").textContent=M.why;
+  $("mRisk").textContent=M.risk?M.risk.filter(r=>r>=.5).length:"–";$("mCrit").textContent=M.pri?M.pri.filter(p=>p.v.level===3).length:"–";$("mTravel").textContent=M.legs?M.legs.reduce((s,l)=>s+l.r.cost,0):"–";
+  $("mTable").innerHTML="<tr><th>House</th><th>People</th><th>Depth</th><th>Risk</th><th>Priority</th><th>Visit</th></tr>"+hs.map((h,i)=>`<tr><td class="n">${h.id}</td><td class="n">${h.people}</td><td class="n">${h.depth} m</td><td class="n">${M.risk?(M.risk[i]*100).toFixed(0)+"%":"–"}</td><td>${M.pri?M.pri[i].v.label.replace(" priority",""):"–"}</td><td class="n">${M.plan?M.plan.order.indexOf(i+1)+1:"–"}</td></tr>`).join("");
+  const g=M.game;if(g&&g.over&&!g.cheered&&location.hash==="#mission"){g.cheered=true;const lost=g.over.startsWith("Water");celebrate(lost?"Village flooded":"Mission complete!",!lost)}
+  $("mGameBox").hidden=!g;$("mReportBox").hidden=!g;
+  if(g){E.setSpread(g.spread);drawBoard($("mBoard"),g,!g.over&&!g.water&&!mRunning()?E.moves(g.b,false):[],mHuman);$("mGameStatus").textContent=g.over?g.over+" Mission complete.":M.auto&&mRunning()?"The AI is playing both sides.":g.water?"Water is moving.":"Your turn: tap a cell to place a sandbag.";$("mAuto").disabled=!!g.over;$("mReport").textContent=mReport()}}
+$("mRun").onclick=()=>{if(M.step===5&&M.game.over)mReset();M.auto=false;M.wait=0;if(M.step===0)mAdvance(),M.wait=8;mLoop.play();mShow()};
+$("mStep").onclick=()=>{mLoop.pause();if(M.cells.length&&M.at<M.cells.length){M.at=M.cells.length;M.shown=M.at-1;mShow()}else if(M.step<5)mAdvance();else mGameAI()};
+$("mPause").onclick=()=>{mLoop.pause();mShow()};$("mReset").onclick=mReset;
+$("mAuto").onclick=()=>{M.auto=true;M.wait=0;mLoop.play();mShow()};
+$("mSpeed").oninput=()=>{if(mLoop.on)mLoop.play()};
+$("mNew").onclick=()=>{M.seed=M.d.seed+1;mReset()};$("mRain").onchange=$("mBoat").onchange=$("mStrategy").onchange=mReset;
+$("mCopy").onclick=()=>{const ok=()=>$("mCopied").textContent="Copied.",no=()=>$("mCopied").textContent="Copy was blocked. Select the text below instead.";navigator.clipboard?navigator.clipboard.writeText(mReport()).then(ok,no):no()};
+
+/* ---------------- Experiments and self-tests ---------------- */
+const mean=a=>a.reduce((s,v)=>s+v,0)/a.length,num=v=>v.toLocaleString(undefined,{maximumFractionDigits:2});
+function card(title,question,head,rows,barCols,conclusion){const max=barCols.map(k=>Math.max(...rows.map(r=>r[k]))||1);
+  $("xOut").insertAdjacentHTML("beforeend",`<div class="panel scroll"><h3>${title}</h3><p>${question}</p><table><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map((v,i)=>{const k=barCols.indexOf(i);return k>=0?`<td class="n"><div class="meter">${num(v)}<i style="width:${Math.round(v/max[k]*100)}%"></i></div></td>`:`<td class="n">${typeof v==="number"?num(v):v}</td>`}).join("")}</tr>`).join("")}</table><p class="why" style="margin-top:10px"><b>Conclusion:</b> ${conclusion}</p></div>`)}
+const low=(rows,k)=>rows.reduce((a,r)=>r[k]<a[k]?r:a),high=(rows,k)=>rows.reduce((a,r)=>r[k]>a[k]?r:a);
+function expSearch(){const algos=[["astar","A*"],["ucs","Uniform cost"],["greedy","Greedy"],["bfs","BFS"],["dfs","DFS"]],s=E.BASE,g=7*W+22,maps=[];
+  for(let seed=100;maps.length<50;seed++){const m=E.randomMap(W,H,seed,s,g);if(E.search(m,W,H,s,g,"bfs").found)maps.push(m)}
+  const best=maps.map(m=>E.search(m,W,H,s,g,"ucs").cost);
+  const rows=algos.map(([a,n])=>{const t=performance.now(),rs=maps.map(m=>E.search(m,W,H,s,g,a)),ms=(performance.now()-t)/maps.length;
+    return[n,mean(rs.map(r=>r.cost)),mean(rs.map(r=>r.expanded)),ms,rs.filter((r,i)=>r.cost===best[i]).length/maps.length*100]});
+  const opt=rows.filter(r=>r[4]===100).map(r=>r[0]),few=low(rows,2),a=rows[0],u=rows[1];
+  card("Search on 50 solvable maps","Which algorithm finds cheap routes with little exploration?",["Algorithm","Avg path cost","Avg cells explored","Avg ms","Optimal (%)"],rows,[1,2,3,4],
+    `${opt.join(" and ")} found the cheapest path on every map. ${few[0]} explored the fewest cells (${num(few[2])}) with an average cost of ${num(few[1])}. A* explored ${num((1-a[2]/u[2])*100)}% fewer cells than uniform cost.`)}
+function expTour(){const sets=Array.from({length:20},(_,k)=>{const r=E.rng(200+k);return Array.from({length:12},()=>({x:r()*100,y:r()*65}))}),opt=sets.map(E.exactLength);
+  const rows=[["nn","Nearest neighbour"],["two","2-opt"],["sa","Annealing"],["ga","Genetic"]].map(([m,n])=>{const t=performance.now(),l=sets.map((p,k)=>E.optimize(p,m,k+1).len),ms=(performance.now()-t)/sets.length,gap=l.map((v,i)=>Math.max(0,(v/opt[i]-1)*100));
+    return[n,mean(gap),gap.filter(g=>g<0.01).length,ms]});
+  const b=low(rows,1),w=high(rows,1),slow=high(rows,3);
+  card("Optimization on 20 layouts of 12 locations","How far is each method from the exact shortest route, found by dynamic programming?",["Method","Avg gap from optimum (%)","Optimal out of 20","Avg ms"],rows,[1,2,3],
+    `${b[0]} came closest to the optimum (average gap ${num(b[1])}%). ${w[0]} was furthest (${num(w[1])}%). ${slow[0]} took the most time. This covers small layouts only.`)}
+function expNet(){const rows=[1,2,4,8].map(h=>{const acc=[1,2,3].map(seed=>{const d=E.makeData("ring",seed+20),tr=d.filter(p=>!p.test),net=E.makeNet(h,"tanh",seed);for(let i=0;i<1500;i++)E.trainEpoch(net,tr,0.3);return[E.accuracy(net,tr)*100,E.accuracy(net,d.filter(p=>p.test))*100]});
+    return[h+(h===1?" neuron":" neurons"),mean(acc.map(a=>a[0])),mean(acc.map(a=>a[1]))]});
+  const b=high(rows,2);
+  card("Network size on the ring pattern","How many hidden neurons does a closed flood pocket need? Average of 3 seeded runs of 1,500 epochs.",["Hidden layer","Train accuracy (%)","Test accuracy (%)"],rows,[1,2],
+    `${b[0]} gave the best test accuracy (${num(b[2])}%), while ${rows[0][0]} reached ${num(rows[0][2])}%.`)}
+function expPrune(){E.setSpread(4);const b=E.newBoard();b[19]=1;b[9]=2;const rows=[1,2,3,4].map(d=>{const a=E.chooseMove(b,false,d,false),p=E.chooseMove(b,false,d,true);return["Depth "+d,a.nodes,p.nodes,(1-p.nodes/a.nodes)*100,a.value===p.value?"Yes":"No"]});
+  card("Minimax versus alpha-beta","How much work does pruning save on one position?",["Depth","Minimax positions","Alpha-beta positions","Saved (%)","Same value?"],rows,[1,2,3],
+    `At depth 4 alpha-beta searched ${num(rows[3][3])}% fewer positions. The two values matched at ${rows.filter(r=>r[4]==="Yes").length} of 4 depths.`)}
+function expBalance(){const rows=[],count={};for(const spread of[4,8])for(let wd=1;wd<=4;wd++){const r=[spread+" ways",`Water depth ${wd}`];for(let sd=1;sd<=4;sd++){const g=E.selfPlay(wd,sd,spread);r.push(g.winner);count[spread+g.winner]=(count[spread+g.winner]||0)+1}rows.push(r)}
+  card("Can both sides win?","AI against AI at every pair of depths.",["Spread","Water AI","Sand depth 1","Sand depth 2","Sand depth 3","Sand depth 4"],rows,[],
+    `With 4-way spread water won ${count["4Water"]||0} and sandbags ${count["4Sandbags"]||0} of 16 games. With 8-way spread water won ${count["8Water"]||0} and sandbags ${count["8Sandbags"]||0}.`)}
+function runJobs(jobs,done){$("xRun").disabled=$("xTest").disabled=true;(function next(i){if(i===jobs.length){$("xState").textContent=done;$("xRun").disabled=$("xTest").disabled=false;return}$("xState").textContent=`Working: ${i+1} of ${jobs.length}…`;setTimeout(()=>{jobs[i]();next(i+1)},60)})(0)}
+$("xRun").onclick=()=>{$("xOut").innerHTML="";runJobs([expSearch,expTour,expNet,expPrune,expBalance],"Experiments done.")};
+$("xTest").onclick=()=>{$("xTests").innerHTML='<div class="panel scroll"><h3>Self-tests</h3><table id="tests"><tr><th>Test</th><th>Result</th><th>Status</th></tr></table></div>';
+  const row=(n,r,ok)=>$("tests").insertAdjacentHTML("beforeend",`<tr><td>${n}</td><td class="n">${r}</td><td><b>${ok?"✓ Pass":"✗ Fail"}</b></td></tr>`);
+  runJobs([()=>{const t=E.testSearch(200);row("A* path cost equals uniform cost",`${t.same} of ${t.tried} maps`,t.same===t.tried)},
+    ()=>{const t=E.testGame(30);row("Alpha-beta value equals plain minimax",`${t.same} of ${t.tried} searches`,t.same===t.tried)},
+    ()=>{const t=E.testGradient();row("Backpropagation matches numerical gradient",`largest difference ${t.worst.toExponential(1)} over ${t.count} weights`,t.worst<1e-6)}],"Self-tests done.")};
+
+/* ---------------- Rubric, documentation, navigation ---------------- */
+const RUB=[["Course concepts",10,"route","“In simple words” note on every lab"],["Mathematical and logical foundations",10,"theory","Formulas, logic, complexity"],["Knowledge representation and reasoning",10,"expert","17 rules, forward and backward chaining, trace, conflict resolution"],["Search and optimization",10,"route","Five searches in Route; four optimizers in Tour"],["AI algorithm implementation",10,"experiments","Engine script block; self-tests"],["Interactive AI labs",10,"route","Route, Tour, Expert system, Game, Neural net"],["Visualization and animation",10,"mission","Frontier, paths, route improvement, loss, boundary"],["Experimentation and evaluation",10,"experiments","Five experiments with computed conclusions"],["Real-world applications",5,"mission","Each lab tied to flood response"],["Design and user experience",5,"home","Consistent controls, legends, keyboard, light and dark"],["Originality and innovation",5,"mission","One connected mission; purpose-built sandbag game"],["Documentation, presentation and viva",5,"docs","Architecture, pseudocode, demo script, 20 answers"]];
+const VIVA=[["What is an agent here?","A program that reads the situation (map, facts, readings) and chooses an action to reach a goal."],["How is route finding a search problem?","States are cells, actions are moves, the goal is the victim's cell and each step has a cost."],["What makes a heuristic admissible?","It never overestimates the true remaining cost."],["Why is Manhattan distance admissible here?","Moves are in four directions and each costs at least 1."],["Why can BFS return a costlier path than A*?","BFS counts steps and ignores the cost of 5 for flood water."],["What happens to A* if h is zero?","It becomes uniform cost search."],["Is Greedy optimal?","No. It looks only at the estimate to the goal and ignores cost already paid."],["Why not try every tour?","The number of orders grows factorially with the number of locations."],["Why can 2-opt get stuck?","It accepts only improvements, so it stops at a local minimum."],["What does temperature do in annealing?","A high temperature accepts worse moves more often. Cooling makes the search greedier."],["What are selection, crossover and mutation?","Choosing good routes, combining two of them and making a small random change."],["Forward versus backward chaining?","Forward starts from facts and derives conclusions. Backward starts from a goal and looks for support."],["How do you resolve conflicting priorities?","Critical outranks high, and high outranks the routine default."],["What is minimax?","Choose the move with the best value assuming the opponent also plays their best."],["Does alpha-beta change the value?","No. It skips branches that cannot affect the result."],["What is the evaluation function?","−10 × water moves needed to reach the village, plus the number of empty cells touching the water."],["Why use an activation function?","Without it the layers collapse into one linear model."],["What is backpropagation?","The chain rule applied from the output error back to each weight."],["Why keep test data separate?","To see whether the network generalizes to readings it never trained on."],["What are the main limitations?","Synthetic data, unverified rules, short game look-ahead and only two network inputs."]];
+$("viva").innerHTML=VIVA.map(([q,a],i)=>`<details><summary>${i+1}. ${q}</summary><p>${a}</p></details>`).join("");
+$("rubricT").innerHTML="<tr><th>#</th><th>Criterion</th><th>Marks</th><th>Where it appears</th></tr>"+RUB.map(([a,m,h,t],i)=>`<tr><td class="n">${i+1}</td><td>${a}</td><td class="n">${m}</td><td><a href="#${h}">${t}</a></td></tr>`).join("");
+$("dName").textContent=STUDENT.name;$("dRoll").textContent=STUDENT.roll;
+const TABS=[["home","Overview"],["mission","Mission"],["route","Route"],["tour","Tour"],["expert","Expert system"],["game","Game"],["neural","Neural net"],["experiments","Experiments"],["theory","Theory"],["rubric","Rubric"],["docs","Docs"]];
+$("nav").innerHTML=TABS.map(([i,t])=>`<a href="#${i}">${t}</a>`).join("");
+const DRAW={home:heroScene,mission:mShow,route:sShow,tour:tDraw,expert:eShow,game:gShow,neural:nShow};
+function show(){const h=location.hash.slice(1),id=TABS.some(t=>t[0]===h)?h:"home";
+  document.querySelectorAll("section.tab").forEach(s=>s.classList.toggle("on",s.id===id));
+  document.querySelectorAll("#nav a").forEach(a=>a.hash==="#"+id?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+  if(DRAW[id])DRAW[id]()}
+function pauseAll(){[sP,tP,eP,gP,nP,mLoop].forEach(p=>p.pause());clearTimeout(gTimer)}
+N.data=E.makeData("curve");N.net=E.makeNet(6,"tanh");G=newGame(4);eCompute();X.at=X.fc.trace.length;mReset();
+addEventListener("hashchange",()=>{pauseAll();show();requestAnimationFrame(()=>scrollTo(0,0))});
+let lastW=innerWidth;addEventListener("resize",()=>{if(innerWidth!==lastW){lastW=innerWidth;show()}});
+$("theme").onclick=()=>{const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;r.dataset.theme=dark?"light":"dark"};
+new MutationObserver(()=>{PAL={};show()}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{PAL={};show()});
+$("motion").onclick=()=>{setMotion(!FX);show()};
+show();setMotion(FX);if(($("gRole").value==="sand")&&location.hash==="#game")gReply();
+addEventListener("hashchange",()=>{if(location.hash==="#game")gReply()});
+
+/* =====================================================================
+   EXTRA EFFECTS: intro, sky rescue, icons, ripples, celebration.
+   Decoration only. All of it switches off with the Motion button.
+   ===================================================================== */
+function heroExtras(c,w,h,t){const u=Math.max(14,h*.1);
+  if(FX&&t%9<.18){c.fillStyle="#fff";c.globalAlpha=.22*(1-(t%9)/.18);c.fillRect(0,0,w,h);c.globalAlpha=1}
+  /* helicopter with a sweeping searchlight and a rescue rope */
+  const hx=w-(((t*34)%(w+220))-90),hy=h*.2+Math.sin(t*1.8)*h*.025,sway=Math.sin(t*1.3)*u;
+  c.save();c.translate(hx,hy);
+  c.fillStyle=css("front");c.globalAlpha=.3;c.beginPath();c.moveTo(0,u*.4);c.lineTo(sway-u*1.7,h*.55);c.lineTo(sway+u*1.7,h*.55);c.fill();c.globalAlpha=1;
+  c.strokeStyle=css("ink");c.lineWidth=1.5;c.beginPath();c.moveTo(u*.2,u*.4);c.lineTo(u*.2+sway*.4,u*2);c.stroke();
+  c.fillStyle=css("sand");c.beginPath();c.arc(u*.2+sway*.4,u*2.15,u*.2,0,7);c.fill();
+  c.fillStyle=css("alert");c.beginPath();c.ellipse(0,0,u*.95,u*.55,0,0,7);c.fill();c.fillRect(u*.5,-u*.14,u*1.4,u*.22);
+  c.fillStyle=css("soft");c.beginPath();c.ellipse(-u*.4,-u*.08,u*.35,u*.28,0,0,7);c.fill();
+  c.strokeStyle=css("ink");c.lineWidth=2;c.beginPath();const r=Math.cos(t*30)*u*1.5;c.moveTo(-r,-u*.72);c.lineTo(r,-u*.72);c.moveTo(0,-u*.72);c.lineTo(0,-u*.5);
+  const tr=Math.sin(t*30)*u*.35;c.moveTo(u*1.9,-tr-u*.03);c.lineTo(u*1.9,tr-u*.03);c.moveTo(-u*.7,u*.75);c.lineTo(u*.6,u*.75);c.stroke();c.restore();
+  /* raindrop rings on the water */
+  c.strokeStyle=css("panel");c.lineWidth=1.2;for(let i=0;i<9;i++){const p=(t*.8+i*.37)%1,x=(i*97.3+Math.floor(t*.8+i*.37)*53)%w,y=h*.86+(i%4)*h*.033;c.globalAlpha=(1-p)*.8;c.beginPath();c.ellipse(x,y,p*u,p*u*.3,0,0,7);c.stroke()}c.globalAlpha=1;
+  /* spray behind the boat */
+  const bx=((t*42)%(w+120))-60,by=h*.74+Math.sin(t*2.6)*h*.02;c.fillStyle=css("panel");
+  for(let i=0;i<14;i++){const p=(t*1.6+i/14)%1;c.globalAlpha=1-p;c.beginPath();c.arc(bx-u*1.2-p*u*2.4,by+u*.2-Math.sin(p*3.14)*u*(.3+(i%3)*.22),2.2*(1-p)+.6,0,7);c.fill()}c.globalAlpha=1;
+  /* lifebuoy and a jumping fish */
+  const lx=w*.66+Math.sin(t*.6)*12,ly=h*.9+Math.sin(t*2)*4;c.lineWidth=u*.22;c.strokeStyle=css("alert");c.beginPath();c.ellipse(lx,ly,u*.55,u*.3,0,0,7);c.stroke();c.strokeStyle="#fff";c.setLineDash([u*.35,u*.35]);c.stroke();c.setLineDash([]);
+  const f=(t%4)/1.1;if(f<1){const fx=w*.27+f*u*4,fy=h*.93-Math.sin(f*3.14)*h*.17;c.save();c.translate(fx,fy);c.rotate((f-.5)*2);c.fillStyle=css("sand");c.beginPath();c.ellipse(0,0,u*.42,u*.2,0,0,7);c.fill();c.beginPath();c.moveTo(-u*.35,0);c.lineTo(-u*.7,-u*.25);c.lineTo(-u*.7,u*.25);c.fill();c.restore()}}
+
+/* small animated icon for each overview card */
+const ICONS=['<g class="pulse"><circle cx="8" cy="10" r="4"/><circle cx="8" cy="30" r="4"/><circle cx="24" cy="20" r="4"/><circle cx="40" cy="20" r="4"/></g><path class="flowline" d="M8 10L24 20L8 30M24 20H40"/>',
+ '<path class="draw" d="M6 10l4 4 7-8M6 24l4 4 7-8M23 12h20M23 26h20M6 36h37"/>',
+ '<path class="flowline" d="M6 32L16 8L34 14L42 34L24 28Z"/><circle cx="6" cy="32" r="3"/><circle cx="16" cy="8" r="3"/><circle cx="34" cy="14" r="3"/><circle cx="42" cy="34" r="3"/>',
+ '<path class="flowline" d="M5 34H18V20H32V8H43"/><circle class="runner" r="4" cx="0" cy="0"/>',
+ '<rect class="stack1" x="26" y="28" width="18" height="8" rx="3"/><rect class="stack2" x="30" y="18" width="14" height="8" rx="3"/><path class="surf" d="M2 30q5-6 10 0t10 0"/><path class="surf" d="M2 37q5-6 10 0t10 0"/>',
+ '<rect class="col1" x="7" y="20" width="8" height="18"/><rect class="col2" x="20" y="10" width="8" height="28"/><rect class="col3" x="33" y="26" width="8" height="12"/>'];
+document.querySelectorAll(".flow a").forEach((a,i)=>a.insertAdjacentHTML("afterbegin",`<svg class="icon" viewBox="0 0 48 42" aria-hidden="true">${ICONS[i]}</svg>`));
+document.querySelectorAll("#home h1").forEach(el=>el.innerHTML=el.textContent.split(" ").map((s,i)=>`<span class="word" style="--i:${i}">${s}</span>`).join(" "));
+
+/* numbers bounce when they change */
+document.querySelectorAll(".stats b").forEach(el=>{new MutationObserver(()=>{if(FX)el.classList.add("tick")}).observe(el,{childList:true,characterData:true,subtree:true});el.addEventListener("animationend",()=>el.classList.remove("tick"))});
+
+/* ripple where a button is pressed */
+addEventListener("pointerdown",e=>{const b=e.target.closest("button,a.big");if(!FX||!b||b.closest(".board"))return;const r=b.getBoundingClientRect(),d=document.createElement("span");d.className="ripple";d.style.left=e.clientX-r.left+"px";d.style.top=e.clientY-r.top+"px";b.append(d);setTimeout(()=>d.remove(),600)});
+
+/* confetti or splash burst with a banner */
+function celebrate(text,happy){if(!FX)return;const cv=document.createElement("canvas"),note=document.createElement("div");cv.className="burst";note.className="banner";note.textContent=text;note.setAttribute("role","status");document.body.append(cv,note);
+  const w=cv.width=innerWidth,h=cv.height=innerHeight,c=cv.getContext("2d"),colors=(happy?["water","sand","alert","ok","front"]:["water","soft","seen"]).map(css),
+    parts=Array.from({length:150},(_,i)=>({x:w/2,y:h*.45,vx:(Math.random()-.5)*13,vy:-Math.random()*13-2,r:3+Math.random()*5,a:Math.random()*6,color:colors[i%colors.length]}));
+  const t0=performance.now();(function step(t){const k=(t-t0)/2400;c.clearRect(0,0,w,h);
+    for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.32;p.vx*=.99;p.a+=.15;c.save();c.translate(p.x,p.y);c.rotate(p.a);c.globalAlpha=Math.max(0,1-k);c.fillStyle=p.color;
+      if(happy)c.fillRect(-p.r,-p.r*.5,p.r*2,p.r);else{c.beginPath();c.arc(0,0,p.r*.8,0,7);c.fill()}c.restore()}
+    if(k<1&&FX)requestAnimationFrame(step);else{cv.remove();note.remove()}})(t0)}
+
+/* opening screen: tap to skip */
+function intro(){if(!FX||(location.hash&&location.hash!=="#home"))return;const d=document.createElement("div");d.id="intro";d.setAttribute("aria-hidden","true");
+  d.innerHTML='<svg viewBox="0 0 220 120"><g class="sail"><path d="M60 70h100l-18 24H78Z" fill="var(--alert)"/><path d="M110 70V20" stroke="var(--ink)" stroke-width="3"/><path class="flag" d="M112 22l34 11-34 11Z" fill="var(--sand)"/><circle cx="90" cy="62" r="8" fill="var(--ink)"/><circle cx="132" cy="62" r="8" fill="var(--ink)"/></g><path class="surf" d="M-20 94q15-12 30 0t30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0" fill="none" stroke="var(--water)" stroke-width="5"/><path class="surf" d="M-20 108q15-12 30 0t30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0" fill="none" stroke="var(--soft)" stroke-width="5"/></svg><b>Flood Rescue AI</b><span>by '+STUDENT.name+'</span><i></i>';
+  document.body.append(d);let done=false;const end=()=>{if(done)return;done=true;d.classList.add("out");setTimeout(()=>{d.remove();const s=document.querySelector("section.tab.on");if(s){s.classList.remove("on");void s.offsetWidth;s.classList.add("on");show()}},500)};
+  d.onclick=end;setTimeout(end,2400)}
+intro();
+
+/* =====================================================================
+   JUDGE DEMO: drives the existing labs and captions each step.
+   ===================================================================== */
+const D={i:-1,timer:0,anim:0,held:false};
+const set=(id,v)=>{$(id).value=v};
+const DEMO=[
+ ["home",10,null,"This site shows how different AI techniques make flood rescue decisions. The demo now runs the real labs."],
+ ["mission",10,"#mCv","Mission step 1. A neural network estimates the flood probability at six households.",()=>{set("mRain",0);mReset();mAdvance()}],
+ ["mission",11,"#mWhy","Step 2. An expert system applies IF–THEN rules. The network's result becomes one of its facts.",()=>mAdvance()],
+ ["mission",15,"#mWhy","Step 3. The visit order is chosen, and both strategies are compared so the trade-off is visible.",()=>mAdvance()],
+ ["mission",12,"#mCv","Step 4. A* finds the cheapest road for every leg.",()=>{mAdvance();D.anim=setInterval(()=>{if(M.at<M.cells.length){M.at++;mShow()}else clearInterval(D.anim)},80)}],
+ ["mission",18,"#mGameBox","Step 5. Water enters beside high-risk, deep-water households. Minimax with alpha-beta pruning plays both sides.",()=>{M.at=M.cells.length;mAdvance();M.auto=true;M.wait=0;mLoop.play();mShow()}],
+ ["mission",10,"#mReportBox","The mission report explains every decision in order."],
+ ["route",9,"#sCv","Route lab. A* uses cost so far plus estimated cost left, so it explores fewer cells than uniform cost.",()=>{set("sAlgo","astar");sReset();sPrepare();sP.play()}],
+ ["route",9,"#sCv","Greedy search on the same map. It looks only at the estimate, so it is quick but can return a costlier path.",()=>{set("sAlgo","greedy");sReset();sPrepare();sP.play()}],
+ ["tour",11,"#tCv","Tour lab. A genetic algorithm shortens a 14-stop route generation by generation.",()=>{set("tAlgo","ga");tReset();tPrepare();tDraw();tP.play()}],
+ ["expert",11,"#eGraph","Expert system. Each rule fires in turn and the graph shows how facts lead to a decision.",()=>{X.at=0;eShow();eP.play()}],
+ ["neural",12,"#nCv","The network trains in the browser. Watch the loss fall and the boundary take shape.",()=>{nInit(true);nP.play()}],
+ ["experiments",12,"#xTests","Live self-tests check A*, alpha-beta and backpropagation.",()=>$("xTest").click()],
+ ["rubric",10,"#rubric","Every marking criterion links to the place where it is shown. Questions are welcome."]];
+function demoEnd(){clearTimeout(D.timer);clearInterval(D.anim);D.i=-1;D.held=false;$("demoBar").hidden=true;document.body.style.paddingBottom="";pauseAll()}
+function demoGo(i){clearTimeout(D.timer);clearInterval(D.anim);if(i>=DEMO.length){demoEnd();return}D.i=i;const[page,secs,target,text,act]=DEMO[i];
+  $("demoBar").hidden=false;document.body.style.paddingBottom=$("demoBar").offsetHeight+20+"px";
+  $("demoText").textContent=text;$("demoCount").textContent=`${i+1} / ${DEMO.length}`;$("demoNext").textContent=i===DEMO.length-1?"Finish":"Next";
+  $("demoHold").textContent=D.held?"Continue":"Hold";
+  const run=()=>{if(D.i!==i)return;pauseAll();if(act)act();const el=target&&document.querySelector(target);if(el)el.scrollIntoView({block:"start",behavior:FX?"smooth":"auto"});else scrollTo(0,0);
+    const bar=$("demoProgress");bar.style.animation="none";void bar.offsetWidth;bar.style.animation=D.held?"none":`demo-time ${secs}s linear forwards`;
+    if(!D.held)D.timer=setTimeout(()=>demoGo(i+1),secs*1000)};
+  if(location.hash==="#"+page)run();else{location.hash=page;D.timer=setTimeout(run,150)}}
+$("demoStart").onclick=()=>{D.held=false;demoGo(0)};
+$("demoNext").onclick=()=>demoGo(D.i+1);
+/* Hold stops the automatic advance so the presenter can answer a question */
+$("demoHold").onclick=()=>{D.held=!D.held;clearTimeout(D.timer);$("demoHold").textContent=D.held?"Continue":"Hold";$("demoProgress").style.animation="none";if(!D.held)demoGo(D.i+1)};
+$("demoExit").onclick=demoEnd;
+$("nav").addEventListener("click",()=>{if(D.i>=0)demoEnd()});
+</script>
+</body>
+</html>
